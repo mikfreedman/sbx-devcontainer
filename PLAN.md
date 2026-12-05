@@ -390,8 +390,9 @@ Implementation notes to verify when building this:
 - Merging from a workflow has to be compatible with branch protection on
   `main` (auto-merge with required checks, or an App with bypass).
 
-Dependabot covers the rest: Go modules, GitHub Actions, and mise tool versions
-where supported.
+Renovate covers the rest: Go modules, GitHub Actions (pinned by digest) and
+the tool versions in `mise.toml`. It needs the Renovate GitHub app installed
+on the repository.
 
 ### 7.3 Releases
 
@@ -492,6 +493,10 @@ event names and the blocking-exit convention should be confirmed against the
 Claude Code hooks documentation when this is written.
 
 ### 8.5 CI
+
+Alongside CI, `codeql.yml` runs CodeQL's extended security queries for Go and
+`dependency-review.yml` blocks pull requests that add a vulnerable or
+incompatibly licensed dependency.
 
 `.github/workflows/ci.yml` on PRs and pushes to `main`: `mise run check`, then
 `mise run e2e`. A separate `runtime` job (§6.5) runs on pushes to `main` and
@@ -609,7 +614,7 @@ tagged release `v0.1.0`, README usage section against the published image.
 
 ### Phase 6 — upstream automation
 
-`upstream.lock.json`, `scripts/update-upstream`, `upstream.yml`, Dependabot,
+`upstream.lock.json`, `scripts/update-upstream`, `upstream.yml`,
 branch protection, and two rehearsals before unattended mode is enabled: the
 break-each-transform check from §6.7, and a dry run where a pin is deliberately
 moved backwards to prove both the green and red paths.
@@ -639,5 +644,7 @@ exists and the delivery question has a cheap answer.
   repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. A dedicated
   bot account with access to this one repository limits what a leaked token
   can reach.
-- Private vulnerability reporting and branch protection enabled on the
-  repository.
+- Private vulnerability reporting, secret scanning with push protection, and
+  branch protection enabled on the repository.
+- The Renovate GitHub app installed on the repository.
+- OpenSSF Scorecard workflow, once releases and branch protection exist.

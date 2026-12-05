@@ -72,8 +72,8 @@ description = "Check files against .editorconfig"
 run = "editorconfig-checker"
 
 [tasks."lint:secrets"]
-description = "Scan the working tree for secrets"
-run = "gitleaks dir --no-banner ."
+description = "Scan the working tree and the commit history for secrets"
+run = ["gitleaks dir --no-banner .", "gitleaks git --no-banner ."]
 
 [tasks."lint:typos"]
 description = "Spell-check source and docs"

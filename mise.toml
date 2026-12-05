@@ -1,0 +1,99 @@
+# Every tool and every task lives here, so local runs, git hooks, agent hooks
+# and CI all execute the same commands.
+
+[tools]
+go = "1.27.4"
+golangci-lint = "2.15.0"
+goreleaser = "2.20.4"
+lefthook = "2.2.4"
+actionlint = "1.7.12"
+zizmor = "1.33.1"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+hadolint = "2.15.1"
+gitleaks = "8.30.1"
+typos = "1.53.0"
+rumdl = "0.3.10"
+yamlfmt = "0.21.0"
+editorconfig-checker = "4.0.2"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
+"go:golang.org/x/tools/cmd/deadcode" = "0.53.0"
+
+[tasks.setup]
+description = "Install git hooks"
+run = "lefthook install"
+
+[tasks.fmt]
+description = "Format Go, shell and YAML"
+run = [
+  "golangci-lint fmt",
+  "shfmt -w scripts",
+  "yamlfmt .",
+]
+
+[tasks."lint:go"]
+description = "Run every Go linter"
+run = "golangci-lint run"
+
+[tasks."lint:fast"]
+description = "Run the fast Go linters only"
+run = "golangci-lint run --fast-only"
+
+[tasks."lint:mod"]
+description = "Check go.mod is tidy and dependencies are unmodified"
+run = ["go mod tidy -diff", "go mod verify"]
+
+[tasks."lint:vuln"]
+description = "Check dependencies for known vulnerabilities"
+run = "govulncheck ./..."
+
+[tasks."lint:deadcode"]
+description = "Fail on unreachable functions"
+run = "scripts/deadcode.sh"
+
+[tasks."lint:actions"]
+description = "Lint GitHub Actions workflows"
+run = ["actionlint", "scripts/zizmor.sh"]
+
+[tasks."lint:shell"]
+description = "Lint and format-check shell scripts"
+run = ["shellcheck scripts/*.sh scripts/hooks/*.sh", "shfmt -d scripts"]
+
+[tasks."lint:md"]
+description = "Lint Markdown"
+run = "rumdl check ."
+
+[tasks."lint:yaml"]
+description = "Format-check YAML"
+run = "yamlfmt -lint ."
+
+[tasks."lint:editorconfig"]
+description = "Check files against .editorconfig"
+run = "editorconfig-checker"
+
+[tasks."lint:secrets"]
+description = "Scan the working tree for secrets"
+run = "gitleaks dir --no-banner ."
+
+[tasks."lint:typos"]
+description = "Spell-check source and docs"
+run = "typos"
+
+[tasks.lint]
+description = "Run every linter"
+depends = ["lint:*"]
+
+[tasks.test]
+description = "Run unit tests with the race detector and enforce the coverage floor"
+run = [
+  "go test -race -coverprofile=coverage.out -covermode=atomic ./...",
+  "scripts/coverage.sh coverage.out 85",
+]
+
+[tasks."check:fast"]
+description = "What hooks run: Go lint and tests"
+depends = ["lint:go", "test"]
+
+[tasks.check]
+description = "Everything CI runs"
+depends = ["lint", "test"]

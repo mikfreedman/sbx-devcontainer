@@ -1,6 +1,12 @@
 # sbx-devcontainer — implementation plan
 
-Status: not started. Written 2026-12-05. Nothing below is implemented yet.
+Status as of 2026-12-05: Phase 0's three local spikes passed and the Phase 1
+scaffold is in place. No translation code exists yet; Phase 2 is next.
+
+Still open from Phases 0 and 1: the `sbx` spikes, the Docker Hub secrets, and a
+first CI run (the repository has not been pushed). Two checks could not run in
+the development sandbox because its network policy blocks them: `govulncheck`
+(needs `vuln.go.dev`) and zizmor's online audits (need the GitHub API).
 
 Repository: `github.com/mikfreedman/sbx-devcontainer` · Licence: MIT · Language: Go
 
@@ -101,7 +107,7 @@ Warnings are sent through BuildKit's warning channel with a source range, so
 
 ## 4. How a build flows
 
-```
+```text
 docker buildx build -f .devcontainer/devcontainer.json .
         │   (frontend chosen by `// syntax=` first line, or BUILDKIT_SYNTAX build-arg)
         ▼
@@ -141,7 +147,7 @@ The pinned stock frontend can be overridden with a build arg
 
 ### 5.1 Package layout
 
-```
+```text
 cmd/frontend/            BuildKit gateway entrypoint (thin)
 cmd/sbx-devcontainer/    debug CLI: translate, support-matrix
 internal/jsonc/          JSONC → JSON preserving offsets; key → line/column index
@@ -416,8 +422,8 @@ configuration cannot rot.
 all execute the same commands:
 
 - Tools: Go, golangci-lint, goreleaser, lefthook, govulncheck, gofumpt,
-  actionlint, zizmor, shellcheck, shfmt, hadolint, gitleaks, typos,
-  markdownlint-cli2, yamllint, syft, cosign.
+  actionlint, zizmor, shellcheck, shfmt, hadolint, gitleaks, typos, rumdl,
+  yamlfmt, editorconfig-checker, deadcode; syft and cosign from Phase 5.
 - Tasks: `fmt`, `lint`, `lint:fast`, `test`, `test:race`, `test:fuzz`, `e2e`,
   `generate`, `check` (everything CI runs), `check:fast` (what hooks run),
   `upstream:update`, `release:snapshot`.
@@ -454,7 +460,9 @@ Outside golangci-lint:
 - `gitleaks` (secrets), `typos` (spelling)
 - `actionlint` + `zizmor` (workflow correctness and security)
 - `shellcheck` + `shfmt` (scripts), `hadolint` (Dockerfile)
-- `markdownlint-cli2`, `yamllint`
+- `rumdl` (Markdown), `yamlfmt` (YAML), `editorconfig-checker`; chosen over
+  markdownlint-cli2 and yamllint because they install as single binaries with
+  no Node or Python runtime
 - `goreleaser check`
 - generated-file freshness: `mise run generate` must leave a clean tree
 
@@ -554,7 +562,6 @@ The two `sbx` spikes and the hosted-runner spike are still open.
 | `// syntax=` on JSON | `docker buildx build -f devcontainer.json` dispatches to our frontend. | Document `BUILDKIT_SYNTAX` as the only entry point. |
 | `sbx` entry point | Find out what `sbx run … --kit <dir>` accepts for a local directory and whether it can point at `devcontainer.json`. Needs a host with `sbx`. | Ship a two-line stub descriptor, or document build-then-reference. |
 | `args` + `env` on a mixin | A sandbox composed with the mixin has the variable set, and an install hook listing it in `env` sees it. Needs `sbx`. | Use `ENV` in the mixin's image config instead. |
-
 | `sbx` on a hosted runner | A throwaway workflow installs `sbx` as in §6.5, logs in, creates a sandbox from a stock workload plus a published example mixin, and runs `exec`. | Self-hosted runner with KVM, or runtime tests run manually before each release (which rules out fully unattended releases). |
 
 The `sbx` spikes run in GitHub Actions, since the development sandbox used for

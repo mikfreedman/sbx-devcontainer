@@ -1,0 +1,39 @@
+# Git hooks. Install with `mise run setup`.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: go-format
+      glob: "*.go"
+      run: mise exec -- golangci-lint fmt {staged_files}
+      stage_fixed: true
+    - name: go-lint
+      glob: "*.{go,mod,sum}"
+      run: mise run lint:fast
+    - name: secrets
+      run: mise exec -- gitleaks git --staged --no-banner
+    - name: typos
+      run: mise exec -- typos --force-exclude {staged_files}
+    - name: shell
+      glob: "*.sh"
+      run: mise run lint:shell
+    - name: workflows
+      glob: ".github/**/*.{yml,yaml}"
+      run: mise run lint:actions
+    - name: markdown
+      glob: "*.md"
+      run: mise exec -- rumdl check {staged_files}
+    - name: yaml
+      glob: "*.{yml,yaml}"
+      run: mise exec -- yamlfmt -lint {staged_files}
+    - name: editorconfig
+      run: mise exec -- editorconfig-checker {staged_files}
+
+commit-msg:
+  jobs:
+    - name: message-rules
+      run: scripts/commit-msg.sh {1}
+
+pre-push:
+  jobs:
+    - name: check-fast
+      run: mise run check:fast

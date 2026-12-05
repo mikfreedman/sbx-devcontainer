@@ -1,0 +1,7 @@
+[global]
+# Line length is not enforced: tables and URLs cannot wrap.
+disable = ["MD013"]
+
+[per-file-ignores]
+# CLAUDE.md is a single import line for Claude Code, not a document.
+"CLAUDE.md" = ["MD041"]

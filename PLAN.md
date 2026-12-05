@@ -4,9 +4,8 @@ Status as of 2026-12-05: Phase 0's three local spikes passed and the Phase 1
 scaffold is in place. No translation code exists yet; Phase 2 is next.
 
 Still open from Phases 0 and 1: the `sbx` spikes, the Docker Hub secrets, and a
-first CI run (the repository has not been pushed). Two checks could not run in
-the development sandbox because its network policy blocks them: `govulncheck`
-(needs `vuln.go.dev`) and zizmor's online audits (need the GitHub API).
+first CI run. `govulncheck` and zizmor's online audits have not yet been run,
+as both need network access that was unavailable during scaffolding.
 
 Repository: `github.com/mikfreedman/sbx-devcontainer` · Licence: MIT · Language: Go
 
@@ -30,7 +29,7 @@ Two properties matter as much as the translation itself:
   frontend changes, a scheduled job bumps the pins, runs the suite, and
   releases automatically if it passes. A human is only pulled in when it fails.
 
-## 2. Decisions already made
+## 2. Decisions
 
 | Decision | Choice |
 |---|---|
@@ -291,7 +290,8 @@ does exactly that in its `release-notes.yaml` workflow on `ubuntu-latest`:
 3. `sbx --app-name <name> login --username … --password-stdin` with a Docker
    Hub token, then `sbx --app-name <name> policy init balanced`
 
-I have read that workflow but not run it. Two consequences to plan around:
+That workflow has been read but not yet reproduced here. Two consequences to
+plan around:
 
 - It needs Docker Hub credentials as repository secrets, so it cannot run on
   pull requests from forks. Runtime tests run on pushes to `main`, in the
@@ -564,8 +564,8 @@ The two `sbx` spikes and the hosted-runner spike are still open.
 | `args` + `env` on a mixin | A sandbox composed with the mixin has the variable set, and an install hook listing it in `env` sees it. Needs `sbx`. | Use `ENV` in the mixin's image config instead. |
 | `sbx` on a hosted runner | A throwaway workflow installs `sbx` as in §6.5, logs in, creates a sandbox from a stock workload plus a published example mixin, and runs `exec`. | Self-hosted runner with KVM, or runtime tests run manually before each release (which rules out fully unattended releases). |
 
-The `sbx` spikes run in GitHub Actions, since the development sandbox used for
-planning did not have `sbx`. They need the Docker Hub secrets in place first.
+The `sbx` spikes run in GitHub Actions and need the Docker Hub secrets in
+place first.
 
 ### Phase 1 — repository scaffold
 
@@ -633,9 +633,11 @@ network-policy allowance or delivery through the workspace. v0.1 therefore
 uses plain Go assertions through `exec`; revisit goss once the runtime harness
 exists and the delivery question has a cheap answer.
 
-## 12. Open questions
+## 12. Outstanding setup
 
-1. Docker Hub credentials for CI (`sbx login` and image pushes) have to be
-   created by the maintainer: either a personal access token on the
-   `mikfreedman` account or a separate bot account. Stored as
-   `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`.
+- Docker Hub credentials for CI (`sbx login` and image pushes), stored as the
+  repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. A dedicated
+  bot account with access to this one repository limits what a leaked token
+  can reach.
+- Private vulnerability reporting and branch protection enabled on the
+  repository.

@@ -35,6 +35,15 @@ What this means in practice:
 If you need the strict behaviour, move the variable to `containerEnv` or remove
 it from `remoteEnv`.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues go through
+[SECURITY.md](SECURITY.md), not public issues.
+
 ## Licence
 
-MIT
+[MIT](LICENSE)
+
+This is an independent project. It is not affiliated with or endorsed by
+Docker, Inc. or the Development Containers project. Docker and Docker
+Sandboxes are trademarks of Docker, Inc.

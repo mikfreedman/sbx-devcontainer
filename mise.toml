@@ -1,6 +1,9 @@
 # Every tool and every task lives here, so local runs, git hooks, agent hooks
 # and CI all execute the same commands.
 
+# Older releases fail to verify release attestations for several tools below.
+min_version = "2026.12.0"
+
 [tools]
 go = "1.27.4"
 golangci-lint = "2.15.0"
@@ -35,7 +38,9 @@ run = [
 description = "Run every Go linter"
 run = "golangci-lint run"
 
-[tasks."lint:fast"]
+# Named outside lint:* on purpose: golangci-lint refuses to run twice at once,
+# so the lint task must not start this beside lint:go.
+[tasks.lint-fast]
 description = "Run the fast Go linters only"
 run = "golangci-lint run --fast-only"
 

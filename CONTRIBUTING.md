@@ -15,8 +15,9 @@ being written. Issues, design feedback and pull requests are all welcome.
 
 ## Setup
 
-The toolchain is pinned with [mise](https://mise.jdx.dev). With mise
-installed:
+The toolchain is pinned with [mise](https://mise.jdx.dev), version 2026.12.0
+or newer (`mise self-update`, or upgrade through your package manager). With
+mise installed:
 
 ```shell
 mise install      # Go, linters and release tooling at the pinned versions

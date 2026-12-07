@@ -40,4 +40,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          # The default key ignores MISE_GO_VERSION. Sharing it with the check
+          # job hands that job Go tools built with this older Go, which cannot
+          # load the newer standard library.
+          cache_key: "{{default}}-go-{{env.MISE_GO_VERSION}}"
       - run: mise run test

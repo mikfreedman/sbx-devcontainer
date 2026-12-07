@@ -1,11 +1,9 @@
 # sbx-devcontainer — implementation plan
 
-Status as of 2026-12-05: Phase 0's three local spikes passed and the Phase 1
-scaffold is in place. No translation code exists yet; Phase 2 is next.
-
-Still open from Phases 0 and 1: the `sbx` spikes, the Docker Hub secrets, and a
-first CI run. `govulncheck` and zizmor's online audits have not yet been run,
-as both need network access that was unavailable during scaffolding.
+Status as of 2026-12-07: Phases 0 and 1 are closed. Every spike has a result
+(§10), the Docker Hub secrets are set, and CI is green, including
+`govulncheck` and zizmor's online audits. No translation code exists yet;
+Phase 2 is next.
 
 Repository: `github.com/mikfreedman/sbx-devcontainer` · Licence: MIT · Language: Go
 
@@ -290,14 +288,19 @@ does exactly that in its `release-notes.yaml` workflow on `ubuntu-latest`:
 3. `sbx --app-name <name> login --username … --password-stdin` with a Docker
    Hub token, then `sbx --app-name <name> policy init balanced`
 
-That workflow has been read but not yet reproduced here. Two consequences to
-plan around:
+Reproduced here on 2026-12-07 with `sbx` v0.55.0 (§10, Phase 0): install,
+login with the repository's Docker Hub token, policy init, `create` and `exec`
+all work on `ubuntu-latest`. The account needed no particular plan. Two
+consequences to plan around:
 
 - It needs Docker Hub credentials as repository secrets, so it cannot run on
   pull requests from forks. Runtime tests run on pushes to `main`, in the
   upstream-bump job, and as a release gate; fork PRs get everything else.
-- Whether the Hub account needs any particular plan for `sbx login` is unknown
-  and is a Phase 0 check.
+- There is no minimal published workload: `docker/sbx-kit-shell`, used in
+  upstream examples, is not on Docker Hub. The published workloads are
+  `docker/sbx-kit-claude` and `docker/sbx-kit-codex`. `sbx-kit-claude` declares
+  `credential@1` as optional, so it creates without an Anthropic secret and is
+  the stock workload for runtime tests, pinned by tag or digest.
 
 The test harness drives `sbx` through the adapter verbs the upstream
 conformance suite defines (`create`, `exec`, `stop`, `start`, `rm`), reusing
@@ -558,7 +561,24 @@ the Feature files. Details worth keeping:
 - With this driver a locally built frontend image is usable without a
   registry, which simplifies local e2e runs.
 
-The two `sbx` spikes and the hosted-runner spike are still open.
+The remaining three spikes were run on 2026-12-07 in a throwaway workflow on
+a hosted runner (`sbx` v0.55.0, workload `docker/sbx-kit-claude:2.1.316`):
+
+- **`sbx` on a hosted runner: passed.** The §6.5 recipe works unchanged.
+- **`args` + `env` on a mixin: passed.** A declaration-only local mixin with
+  `args.spike_var` (`env: SPIKE_VAR`) and an install hook listing `SPIKE_VAR`
+  in its `env`: an agent process and the hook both saw the default, and both
+  saw the value passed with `--kit-arg spike_var=…`. `containerEnv` and
+  `remoteEnv` translate as §3 describes.
+- **`sbx` entry point: failed; the fallback applies.** `--kit <dir>`
+  accepts a local Kit directory and builds a declaration-only mixin without a
+  builder. It found `env-mixin/env-mixin.yaml`; for a directory holding only
+  `devcontainer.json` it failed with `spec.yaml (or spec.yml) is required`. So
+  `sbx` cannot consume `devcontainer.json` directly. Whether a stub
+  `spec.yaml` can dispatch to this frontend is untested, because the stock
+  build path may parse the descriptor itself rather than honour `# syntax=`;
+  check it in Phase 4 once the frontend image exists. Until then the
+  documented flow is build, then reference the image.
 
 | Spike | Pass condition | If it fails |
 |---|---|---|
@@ -568,9 +588,6 @@ The two `sbx` spikes and the hosted-runner spike are still open.
 | `sbx` entry point | Find out what `sbx run … --kit <dir>` accepts for a local directory and whether it can point at `devcontainer.json`. Needs a host with `sbx`. | Ship a two-line stub descriptor, or document build-then-reference. |
 | `args` + `env` on a mixin | A sandbox composed with the mixin has the variable set, and an install hook listing it in `env` sees it. Needs `sbx`. | Use `ENV` in the mixin's image config instead. |
 | `sbx` on a hosted runner | A throwaway workflow installs `sbx` as in §6.5, logs in, creates a sandbox from a stock workload plus a published example mixin, and runs `exec`. | Self-hosted runner with KVM, or runtime tests run manually before each release (which rules out fully unattended releases). |
-
-The `sbx` spikes run in GitHub Actions and need the Docker Hub secrets in
-place first.
 
 ### Phase 1 — repository scaffold
 
@@ -640,10 +657,6 @@ exists and the delivery question has a cheap answer.
 
 ## 12. Outstanding setup
 
-- Docker Hub credentials for CI (`sbx login` and image pushes), stored as the
-  repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. A dedicated
-  bot account with access to this one repository limits what a leaked token
-  can reach.
 - Private vulnerability reporting, secret scanning with push protection, and
   branch protection enabled on the repository.
 - The Renovate GitHub app installed on the repository.

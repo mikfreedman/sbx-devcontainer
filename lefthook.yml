@@ -8,7 +8,7 @@ pre-commit:
       stage_fixed: true
     - name: go-lint
       glob: "*.{go,mod,sum}"
-      run: mise run lint:fast
+      run: mise run lint-fast
     - name: secrets
       run: mise exec -- gitleaks git --staged --no-banner
     - name: typos

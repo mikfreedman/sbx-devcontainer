@@ -31,7 +31,7 @@ Individual steps:
 
 ```shell
 mise run lint:go        # golangci-lint, full set
-mise run lint:fast      # golangci-lint, fast linters only
+mise run lint-fast      # golangci-lint, fast linters only
 mise run lint:mod       # go mod tidy -diff, go mod verify
 mise run lint:vuln      # govulncheck
 mise run lint:deadcode  # unreachable functions

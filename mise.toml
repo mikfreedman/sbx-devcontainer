@@ -38,7 +38,9 @@ run = [
 description = "Run every Go linter"
 run = "golangci-lint run"
 
-[tasks."lint:fast"]
+# Named outside lint:* on purpose: golangci-lint refuses to run twice at once,
+# so the lint task must not start this beside lint:go.
+[tasks.lint-fast]
 description = "Run the fast Go linters only"
 run = "golangci-lint run --fast-only"
 

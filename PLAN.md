@@ -425,7 +425,7 @@ all execute the same commands:
 - Tools: Go, golangci-lint, goreleaser, lefthook, govulncheck, gofumpt,
   actionlint, zizmor, shellcheck, shfmt, hadolint, gitleaks, typos, rumdl,
   yamlfmt, editorconfig-checker, deadcode; syft and cosign from Phase 5.
-- Tasks: `fmt`, `lint`, `lint:fast`, `test`, `test:race`, `test:fuzz`, `e2e`,
+- Tasks: `fmt`, `lint`, `lint-fast`, `test`, `test:race`, `test:fuzz`, `e2e`,
   `generate`, `check` (everything CI runs), `check:fast` (what hooks run),
   `upstream:update`, `release:snapshot`.
 

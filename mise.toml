@@ -1,6 +1,9 @@
 # Every tool and every task lives here, so local runs, git hooks, agent hooks
 # and CI all execute the same commands.
 
+# Older releases fail to verify release attestations for several tools below.
+min_version = "2026.12.0"
+
 [tools]
 go = "1.27.4"
 golangci-lint = "2.15.0"

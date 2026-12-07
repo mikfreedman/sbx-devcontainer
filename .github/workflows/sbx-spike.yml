@@ -1,0 +1,116 @@
+name: sbx spike
+
+# Throwaway Phase 0 spike: can a hosted runner install sbx, sign in, create a
+# sandbox and exec in it, and what does sbx do with a local Kit directory?
+# Each pass condition is its own step, so step conclusions show where it broke.
+# Delete this file and testdata/sbx-spike once the spikes are recorded in
+# PLAN.md.
+
+on:
+  push:
+    branches: [spike/sbx-runner]
+
+permissions: {}
+
+concurrency:
+  group: sbx-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spike:
+    name: spike
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      # sbx rejects an --app-name over 20 characters.
+      APP_NAME: sbx-spike
+      WORKLOAD: docker/sbx-kit-shell:1.0.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Credentials are present
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "$HUB_USER" || { echo '::error::DOCKERHUB_USERNAME is not set'; exit 1; }
+          test -n "$HUB_TOKEN" || { echo '::error::DOCKERHUB_TOKEN is not set'; exit 1; }
+
+      - name: Install sbx
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          version=$(curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            https://api.github.com/repos/docker/sbx-releases/releases/latest |
+            jq -er .tag_name)
+          echo "::notice::sbx ${version}"
+          pkg="$RUNNER_TEMP/sbx-package"
+          mkdir -p "$pkg"
+          curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://github.com/docker/sbx-releases/releases/download/${version}/DockerSandboxes-linux.tar.gz" \
+            -o "$pkg/sbx.tar.gz"
+          tar xzf "$pkg/sbx.tar.gz" -C "$pkg"
+          sudo PREFIX="$HOME/.docker/sbx" "$pkg/docker-sbx/install.sh"
+          echo "$HOME/.docker/sbx/bin" >>"$GITHUB_PATH"
+
+      - name: Record the sbx command surface
+        run: |
+          sbx version || true
+          sbx create --help || true
+          sbx kit --help || true
+
+      - name: Sign in
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: printf '%s\n' "$HUB_TOKEN" | sbx --app-name "$APP_NAME" login --username "$HUB_USER" --password-stdin
+
+      - name: Initialise network policy
+        run: sbx --app-name "$APP_NAME" policy init balanced
+
+      - name: Create from a stock workload and exec
+        run: |
+          set -euo pipefail
+          sbx --app-name "$APP_NAME" --no-input create --name plain --no-progress --pull missing "$WORKLOAD"
+          sbx --app-name "$APP_NAME" exec plain sh -c 'id; pwd; uname -a'
+
+      - name: Create with a local mixin directory and check args + env
+        run: |
+          set -euo pipefail
+          sbx --app-name "$APP_NAME" --no-input create --name env --no-progress --pull missing \
+            "$WORKLOAD" --kit ./testdata/sbx-spike/env-mixin
+          echo "agent process sees: $(sbx --app-name "$APP_NAME" exec env sh -c 'printf %s "${SPIKE_VAR-unset}"')"
+          echo "install hook saw:   $(sbx --app-name "$APP_NAME" exec env cat /tmp/spike-install-env)"
+
+      - name: Override the arg at create
+        run: |
+          set -euo pipefail
+          sbx --app-name "$APP_NAME" --no-input create --name env-override --no-progress --pull missing \
+            "$WORKLOAD" --kit ./testdata/sbx-spike/env-mixin --kit-arg spike_var=from-create
+          echo "agent process sees: $(sbx --app-name "$APP_NAME" exec env-override sh -c 'printf %s "${SPIKE_VAR-unset}"')"
+          echo "install hook saw:   $(sbx --app-name "$APP_NAME" exec env-override cat /tmp/spike-install-env)"
+
+      # Expected to fail; the error message is the finding.
+      - name: Point --kit at a directory holding only devcontainer.json
+        continue-on-error: true
+        run: |
+          sbx --app-name "$APP_NAME" --no-input create --name devc --no-progress --pull missing \
+            "$WORKLOAD" --kit ./testdata/sbx-spike/devcontainer-only
+          sbx --app-name "$APP_NAME" exec devc sh -c 'printf %s "${SPIKE_VAR-unset}"'
+
+      - name: Clean up
+        if: always()
+        run: |
+          if command -v sbx >/dev/null; then
+            for name in plain env env-override devc; do
+              sbx --app-name "$APP_NAME" rm --force "$name" || true
+            done
+            sbx --app-name "$APP_NAME" logout --yes || true
+          fi

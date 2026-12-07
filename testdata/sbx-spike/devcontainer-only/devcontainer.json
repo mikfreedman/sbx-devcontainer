@@ -1,0 +1,6 @@
+{
+  "name": "sbx entry point spike",
+  "containerEnv": {
+    "SPIKE_VAR": "from-devcontainer"
+  }
+}

@@ -1,0 +1,26 @@
+# syntax=docker/sandbox-kit:3
+# Spike fixture: does an arg with `env:` reach the sandbox environment, and
+# does an install hook that lists it in `env` see it? Declaration-only, so
+# sbx needs no builder for it.
+schemaVersion: "3"
+kind: mixin
+displayName: Env spike
+version: "0.0.1"
+provides: ["env-spike@0.0.1"]
+
+args:
+  spike_var:
+    default: from-default
+    pattern: "^[a-z-]+$"
+    env: SPIKE_VAR
+
+capabilities:
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command:
+            - sh
+            - -c
+            - printf '%s' "${SPIKE_VAR-unset}" > /tmp/spike-install-env
+          user: agent
+          env: [SPIKE_VAR]

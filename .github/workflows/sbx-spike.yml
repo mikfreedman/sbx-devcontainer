@@ -26,7 +26,10 @@ jobs:
     env:
       # sbx rejects an --app-name over 20 characters.
       APP_NAME: sbx-spike
-      WORKLOAD: docker/sbx-kit-shell:1.0.0
+      # A published workload whose credential@1 is optional, so create needs
+      # no Anthropic secret. (docker/sbx-kit-shell, used in upstream docs, is
+      # not published.)
+      WORKLOAD: docker/sbx-kit-claude:2.1.316
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

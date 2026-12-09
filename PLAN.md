@@ -1,9 +1,10 @@
 # sbx-devcontainer — implementation plan
 
-Status as of 2026-12-07: Phases 0 and 1 are closed. Every spike has a result
-(§10), the Docker Hub secrets are set, and CI is green, including
-`govulncheck` and zizmor's online audits. No translation code exists yet;
-Phase 2 is next.
+Status as of 2026-12-09: Phases 0, 1 and 2 are closed. The translation
+pipeline exists without BuildKit: `sbx-devcontainer translate` parses a
+`devcontainer.json`, classifies every property through the mapping table and
+prints an empty mixin plus one warning per property. No property is
+translated yet; Phase 3 is next.
 
 Repository: `github.com/mikfreedman/sbx-devcontainer` · Licence: MIT · Language: Go
 
@@ -177,6 +178,17 @@ type Rule struct {
 }
 ```
 
+Phase 2 shipped the table with `Property`, `Status` and `Note` only, and with
+only the `Unimplemented` and `Inert` statuses, because nothing yet uses the
+rest and the dead-code linters reject scaffolding. `Emits`, `Apply`, the
+`Implemented` and `Partial` statuses, `internal/transform`, and the test that
+every `Emits` entry is a capability the spec module knows (§6.3) arrive with
+the first transform in Phase 3.
+
+An "unknown property" is simply one with no rule: the coverage test keeps the
+table equal to the schema's property set, so the schema is a test-time input
+and is not embedded in the binary.
+
 The table is the single source for three things:
 
 - runtime behaviour (which transform runs, which warning is emitted),
@@ -246,7 +258,12 @@ fails this test in the upstream-bump job and nowhere else; at runtime it
 already falls into the "unknown property" warning.
 
 The same idea for Features: every key of `devContainerFeature.schema.json` is
-classified as used, warned, or inert.
+classified as used, warned, or inert. This half lands in Phase 3 with Feature
+loading, since nothing reads Feature metadata before then.
+
+The pinned schema lists `additionalProperties` inside `devContainerCommon`'s
+`properties` (an upstream mistake). It has a rule of its own, classified as
+unimplemented, so the test needs no special case.
 
 ### 6.3 Output validation (Kit side)
 
@@ -603,6 +620,26 @@ and `ci.yml`. Add the `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` secrets. Exit: `m
 classified, the schema-coverage test, output validation, the debug CLI, and
 `docs/SUPPORT.md` generation. Exit: `translate` on a file with only
 unimplemented fields prints an empty mixin and one warning per field.
+
+Result on 2026-12-09: **closed.** Notes for later phases:
+
+- `internal/jsonc` is written in-repo rather than taken as a dependency. It
+  keeps key and value offsets, members in source order with duplicates
+  visible, and numbers as `json.Number`. A fuzz target holds it to
+  `encoding/json` on every plain-JSON input.
+- `internal/kit` renders with `go.yaml.in/yaml/v3`. The upstream `spec`
+  module is imported from tests only, so golden bytes do not move when
+  upstream changes its own marshalling. Requiring that module raised the
+  `go` directive to 1.26.11.
+- The schemas are vendored from `devcontainers/spec` at `c95ffeed1d05…`
+  into `schemas/devcontainer/`. `upstream.lock.json` is still Phase 6.
+- A property set twice warns at the earlier occurrence; the last value is
+  the one used, as in `JSON.parse`.
+- Warnings span key to value. The CLI prints `file:line:col: warning: …`
+  with byte columns, and the frontend will convert them to BuildKit ranges in
+  Phase 4.
+- `mise run check` now includes `lint:generated` (`docs/SUPPORT.md` is
+  current) and `test:fuzz` (ten seconds per fuzz target).
 
 ### Phase 3 — transforms
 

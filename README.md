@@ -3,8 +3,10 @@
 Build a [Docker Sandboxes Kit](https://github.com/docker/sandbox-kit-spec) from
 an existing `devcontainer.json`.
 
-> **Status: planning.** Nothing is implemented yet. See [PLAN.md](PLAN.md) for
-> the design, scope and phases.
+> **Status: early development.** The translation runs as a debug CLI, but no
+> property is translated yet: each one is reported as a warning. See
+> [docs/SUPPORT.md](docs/SUPPORT.md) for how each property is handled, and
+> [PLAN.md](PLAN.md) for the design, scope and phases.
 
 ## Differences from the dev container spec
 

@@ -34,6 +34,10 @@ run = [
   "yamlfmt .",
 ]
 
+[tasks.generate]
+description = "Regenerate docs/SUPPORT.md from the mapping table"
+run = "go run ./cmd/sbx-devcontainer support-matrix > docs/SUPPORT.md"
+
 [tasks."lint:go"]
 description = "Run every Go linter"
 run = "golangci-lint run"
@@ -76,6 +80,10 @@ run = "yamlfmt -lint ."
 description = "Check files against .editorconfig"
 run = "editorconfig-checker"
 
+[tasks."lint:generated"]
+description = "Check generated files are up to date"
+run = "go run ./cmd/sbx-devcontainer support-matrix | diff -u docs/SUPPORT.md - || { echo 'docs/SUPPORT.md is stale; run mise run generate' >&2; exit 1; }"
+
 [tasks."lint:secrets"]
 description = "Scan the working tree and the commit history for secrets"
 run = ["gitleaks dir --no-banner .", "gitleaks git --no-banner ."]
@@ -95,10 +103,17 @@ run = [
   "scripts/coverage.sh coverage.out 85",
 ]
 
+[tasks."test:fuzz"]
+description = "Run each fuzz target briefly"
+run = [
+  "go test -run='^$' -fuzz=FuzzParse -fuzztime=10s ./internal/jsonc",
+  "go test -run='^$' -fuzz=FuzzTranslate -fuzztime=10s ./internal/mapping",
+]
+
 [tasks."check:fast"]
 description = "What hooks run: Go lint and tests"
 depends = ["lint:go", "test"]
 
 [tasks.check]
 description = "Everything CI runs"
-depends = ["lint", "test"]
+depends = ["lint", "test", "test:fuzz"]

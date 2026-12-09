@@ -1,0 +1,9 @@
+// syntax=ghcr.io/mikfreedman/sbx-devcontainer:0
+{
+  /*
+    A block comment
+    over two lines.
+  */
+  "$schema": "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainer.schema.json", // trailing comment
+  "image": "debian",
+}

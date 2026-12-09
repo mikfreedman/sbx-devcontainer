@@ -10,9 +10,10 @@ BuildKit frontend that builds a Docker Sandboxes Kit from an existing
 descriptor and hands the build to the stock `docker/sandbox-kit:3` frontend.
 It is not itself a Kit; its output is one.
 
-The project is at the scaffold stage. `PLAN.md` holds the design, the scope and
-the phases, and records which parts exist. Read it before starting a phase, and
-update it when a decision changes.
+The translation runs without BuildKit, but no property is translated yet:
+every property is classified, and each one either warns or is ignored.
+`PLAN.md` holds the design, the scope and the phases, and records which parts
+exist. Read it before starting a phase, and update it when a decision changes.
 
 ## Commands
 
@@ -25,6 +26,7 @@ mise run setup       # install git hooks (lefthook)
 mise run check       # everything CI runs: all linters, then tests
 mise run check:fast  # Go lint and tests only; what the hooks run
 mise run fmt         # format Go, shell and YAML
+mise run generate    # regenerate docs/SUPPORT.md from the mapping table
 ```
 
 Individual steps:
@@ -41,13 +43,23 @@ mise run lint:md        # rumdl
 mise run lint:yaml      # yamlfmt
 mise run lint:secrets   # gitleaks
 mise run lint:typos     # typos
+mise run lint:generated # docs/SUPPORT.md matches the mapping table
 mise run test           # go test -race, plus the coverage floor on internal/
+mise run test:fuzz      # each fuzz target for ten seconds
 ```
 
 Run one package or one test:
 
 ```shell
 mise exec -- go test ./internal/version/ -run TestString -v
+mise exec -- go test ./internal/mapping/ -run TestGolden/empty -v
+mise exec -- go test ./internal/mapping/ -run TestGolden -update  # rewrite goldens
+```
+
+Translate a file by hand, without BuildKit:
+
+```shell
+mise exec -- go run ./cmd/sbx-devcontainer translate path/to/devcontainer.json
 ```
 
 ## Architecture
@@ -76,9 +88,16 @@ Rules that hold throughout:
   why in a `//nolint:paralleltest` comment when they cannot.
 - Statement coverage of `internal/` must stay at or above 85%
   (`scripts/coverage.sh`).
-- Planned and not yet present: golden cases under `testdata/golden`, the
-  schema-coverage test, BuildKit end-to-end tests and runtime tests in real
-  sandboxes. `PLAN.md` §6 describes each; follow it when adding them.
+- Golden cases live in `testdata/golden/<case>/`: `devcontainer.json`,
+  `expected.kit.yaml` and `expected.warnings.txt`. Each output is also checked
+  with the upstream `spec` decoder. Add a case for every input form and every
+  warning path; review the diff after `-update`.
+- `internal/mapping/coverage_test.go` keeps the mapping table equal to the
+  property set of the vendored schema in `schemas/devcontainer/`. A failure
+  after a schema bump means a new property to classify.
+- `docs/SUPPORT.md` is generated; commit it with any change to the table.
+- Planned and not yet present: BuildKit end-to-end tests and runtime tests in
+  real sandboxes. `PLAN.md` §6 describes each; follow it when adding them.
 
 ## Package layout
 

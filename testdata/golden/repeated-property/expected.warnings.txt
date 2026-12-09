@@ -1,0 +1,2 @@
+2:3: devcontainer property "$schema" is set more than once; only the last value is used
+3:3: devcontainer property "image" is not supported yet and was ignored

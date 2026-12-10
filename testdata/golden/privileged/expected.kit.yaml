@@ -1,0 +1,6 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+capabilities:
+  - type: com.docker.sandbox/privileged@1
+    description: 'devcontainer.json sets "privileged": true'

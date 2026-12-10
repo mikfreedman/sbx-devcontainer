@@ -1,0 +1,1 @@
+devcontainer.json:4:3: postCreateCommand runs its 2 commands one after another, not in parallel

@@ -19,6 +19,12 @@ func TestRun(t *testing.T) {
 	}
 	valid := write("devcontainer.json", "{\n  \"image\": \"debian\"\n}\n")
 	broken := write("broken.json", "{")
+	if err := os.Mkdir(filepath.Join(dir, "feat"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	write("feat/devcontainer-feature.json", "{\n  \"id\": \"feat\",\n  \"capAdd\": []\n}\n")
+	write("feat/install.sh", "#!/bin/sh\n")
+	withFeature := write("with-feature.json", `{"features": {"./feat": {}}}`)
 
 	tests := []struct {
 		name       string
@@ -35,8 +41,14 @@ func TestRun(t *testing.T) {
 		{
 			name:   "translate",
 			args:   []string{"translate", valid},
-			stdout: "schemaVersion: \"3\"\nkind: mixin\n",
+			stdout: "schemaVersion: \"3\"\ndisplayName: Dev Container\nkind: mixin\n",
 			stderr: valid + ":2:3: warning: devcontainer property \"image\" is not supported yet and was ignored\n",
+		},
+		{
+			name:       "translate with a Feature warning",
+			args:       []string{"translate", withFeature},
+			stdoutPart: "Install Feature",
+			stderr:     filepath.Join(dir, "feat", "devcontainer-feature.json") + ":3:3: warning: Feature property \"capAdd\" has no Kit equivalent and was ignored\n",
 		},
 		{name: "translate without a file", args: []string{"translate"}, code: 2, stderr: usage},
 		{name: "translate a missing file", args: []string{"translate", filepath.Join(dir, "nope.json")}, code: 1, stderr: "no such file"},

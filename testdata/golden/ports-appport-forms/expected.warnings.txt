@@ -1,0 +1,4 @@
+devcontainer.json:3:29: appPort "8000:8010" publishes container port 8010; the sandbox runtime chooses the host port, so 8000 was dropped
+devcontainer.json:3:42: appPort "127.0.0.1:9000:9000" is not a port or a "host:container" pair; it was ignored
+devcontainer.json:3:65: appPort "5000/udp" is not a port or a "host:container" pair; it was ignored
+devcontainer.json:3:77: appPort must be a number, a string or an array of them, not a boolean; it was ignored

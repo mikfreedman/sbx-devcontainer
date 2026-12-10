@@ -1,0 +1,22 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+args:
+  PLAIN:
+    default: value
+    env: PLAIN
+capabilities:
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command:
+            - sh
+            - /usr/share/sbx-devcontainer/features/opts/sbx-devcontainer-install.sh
+          user: "0"
+          env:
+            - PLAIN
+            - WORKSPACE_DIR
+          description: Install Feature "opts"
+build: |
+  FROM scratch
+  COPY --from=sbx-devcontainer-features / /usr/share/sbx-devcontainer/features/

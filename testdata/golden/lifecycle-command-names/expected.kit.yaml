@@ -1,0 +1,17 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+capabilities:
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              true
+          user: agent
+          env:
+            - WORKSPACE_DIR
+          description: devcontainer.json postCreateCommand "ok"

@@ -2,6 +2,7 @@ package mapping
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -11,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/docker/sandbox-kit-spec/v3/spec"
+
+	"github.com/mikfreedman/sbx-devcontainer/internal/transform"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -46,7 +49,11 @@ func TestGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			res, err := Translate(src)
+			dirFS, err := fs.Sub(root.FS(), dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res, err := Translate(src, dirFS)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -57,6 +64,7 @@ func TestGolden(t *testing.T) {
 			validate(t, descriptor)
 			compareGolden(t, root, path.Join(dir, "expected.kit.yaml"), descriptor)
 			compareGolden(t, root, path.Join(dir, "expected.warnings.txt"), []byte(formatWarnings(res.Warnings)))
+			compareGolden(t, root, path.Join(dir, "expected.staging.txt"), []byte(formatStaging(res.Features)))
 		})
 	}
 }
@@ -64,7 +72,23 @@ func TestGolden(t *testing.T) {
 func formatWarnings(ws []Warning) string {
 	var b strings.Builder
 	for _, w := range ws {
-		fmt.Fprintf(&b, "%d:%d: %s\n", w.Start.Line, w.Start.Column, w.Message)
+		file := "devcontainer.json"
+		if w.File != "" {
+			file = w.File
+		}
+		fmt.Fprintf(&b, "%s:%d:%d: %s\n", file, w.Start.Line, w.Start.Column, w.Message)
+	}
+	return b.String()
+}
+
+// formatStaging lists the Features to stage and their generated files.
+func formatStaging(features []transform.Feature) string {
+	var b strings.Builder
+	for _, f := range features {
+		fmt.Fprintf(&b, "Feature %s from %s\n", f.ID, f.Dir)
+		for _, file := range f.Files {
+			fmt.Fprintf(&b, "--- %s (%04o)\n%s", file.Name, file.Mode, file.Content)
+		}
 	}
 	return b.String()
 }
@@ -72,12 +96,21 @@ func formatWarnings(ws []Warning) string {
 func compareGolden(t *testing.T, root *os.Root, name string, got []byte) {
 	t.Helper()
 	if *update {
+		if len(got) == 0 {
+			if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				t.Fatal(err)
+			}
+			return
+		}
 		if err := root.WriteFile(name, got, 0o600); err != nil {
 			t.Fatal(err)
 		}
 		return
 	}
 	want, err := root.ReadFile(name)
+	if errors.Is(err, fs.ErrNotExist) && len(got) == 0 {
+		return
+	}
 	if err != nil {
 		t.Fatalf("%v (run the test with -update to create it)", err)
 	}

@@ -1,0 +1,1 @@
+devcontainer.json:2:18: devcontainer.json remoteEnv sets "LOG_LEVEL", which devcontainer.json containerEnv also sets; this value is used

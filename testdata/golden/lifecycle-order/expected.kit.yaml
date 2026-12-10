@@ -1,0 +1,63 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+args:
+  A_VAR:
+    default: a
+    env: A_VAR
+  B_VAR:
+    default: b
+    env: B_VAR
+capabilities:
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              echo on-create
+          user: agent
+          env:
+            - A_VAR
+            - B_VAR
+            - WORKSPACE_DIR
+          description: devcontainer.json onCreateCommand
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              echo update
+          user: agent
+          env:
+            - A_VAR
+            - B_VAR
+            - WORKSPACE_DIR
+          description: devcontainer.json updateContentCommand
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              echo post-create
+          user: agent
+          env:
+            - A_VAR
+            - B_VAR
+            - WORKSPACE_DIR
+          description: devcontainer.json postCreateCommand
+      startup:
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              echo start
+          user: agent
+          env:
+            - A_VAR
+            - B_VAR
+            - WORKSPACE_DIR
+          description: devcontainer.json postStartCommand

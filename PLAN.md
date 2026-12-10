@@ -1,10 +1,8 @@
 # sbx-devcontainer — implementation plan
 
-Status as of 2026-12-09: Phases 0, 1 and 2 are closed. The translation
-pipeline exists without BuildKit: `sbx-devcontainer translate` parses a
-`devcontainer.json`, classifies every property through the mapping table and
-prints an empty mixin plus one warning per property. No property is
-translated yet; Phase 3 is next.
+Status as of 2026-12-10: Phases 0 to 3 are closed. Every v0.1 property in §3
+translates, without BuildKit, through `sbx-devcontainer translate`. Phase 4
+(the frontend and end-to-end tests) is next.
 
 Repository: `github.com/mikfreedman/sbx-devcontainer` · Licence: MIT · Language: Go
 
@@ -149,10 +147,9 @@ The pinned stock frontend can be overridden with a build arg
 cmd/frontend/            BuildKit gateway entrypoint (thin)
 cmd/sbx-devcontainer/    debug CLI: translate, support-matrix
 internal/jsonc/          JSONC → JSON preserving offsets; key → line/column index
-internal/devcontainer/   typed access to the parsed document; variable detection
-internal/feature/        local Feature loading, option → env naming, wrapper generation
-internal/mapping/        the table: one Rule per devcontainer property
-internal/transform/      one small file per implemented transform
+internal/mapping/        the table: one Rule per devcontainer property; the walk
+internal/transform/      one small file per implemented transform, plus the
+                         shared State, variable detection and local Features
 internal/kit/            descriptor model + deterministic YAML rendering
 internal/frontend/       gateway glue: read source, warn, build inputs, delegate
 internal/upstream/       embedded pins + vendored devcontainer schemas
@@ -174,16 +171,20 @@ type Rule struct {
     Status   Status            // Implemented | Partial | Unimplemented | Inert
     Emits    []string          // Kit capability types or descriptor fields produced
     Apply    transform.Func    // nil unless Implemented/Partial
-    Note     string            // one line for docs and warnings
+    Note     string            // one line for the support matrix
 }
 ```
 
-Phase 2 shipped the table with `Property`, `Status` and `Note` only, and with
-only the `Unimplemented` and `Inert` statuses, because nothing yet uses the
-rest and the dead-code linters reject scaffolding. `Emits`, `Apply`, the
-`Implemented` and `Partial` statuses, `internal/transform`, and the test that
-every `Emits` entry is a capability the spec module knows (§6.3) arrive with
-the first transform in Phase 3.
+`internal/devcontainer` and `internal/feature` were planned as packages of
+their own. They turned out to be a regexp and one file, and live in
+`internal/transform` (decided in Phase 3).
+
+Transforms do not write the descriptor directly. They record into a
+`transform.State`, and one `Assemble` step builds the descriptor once every
+property has been seen. Hook env lists, port labels, the `remoteEnv` clash
+and hook order each depend on several properties, so this keeps the result
+independent of property order; a test reverses the kitchen-sink case to
+prove it. Warnings carry a file, since Feature metadata has its own.
 
 An "unknown property" is simply one with no rule: the coverage test keeps the
 table equal to the schema's property set, so the schema is a test-time input
@@ -195,8 +196,8 @@ The table is the single source for three things:
 - `docs/SUPPORT.md`, generated from it and checked for staleness in CI,
 - the schema-coverage test (§6.2).
 
-Transforms are plain Go functions `func(ctx *Context, value jsonc.Node)`; they
-append to the descriptor model and to the warning list. No transform DSL:
+Transforms are plain Go functions `func(ctx *transform.Context, m jsonc.Member)`;
+they record into the context's `State` and its warning list. No transform DSL:
 mount-string parsing, the three command forms and Feature handling need real
 code.
 
@@ -258,8 +259,8 @@ fails this test in the upstream-bump job and nowhere else; at runtime it
 already falls into the "unknown property" warning.
 
 The same idea for Features: every key of `devContainerFeature.schema.json` is
-classified as used, warned, or inert. This half lands in Phase 3 with Feature
-loading, since nothing reads Feature metadata before then.
+classified as used, warned, or inert, in `featureKeys` in
+`internal/transform/features.go`, and a test keeps the two equal.
 
 The pinned schema lists `additionalProperties` inside `devContainerCommon`'s
 `properties` (an upstream mistake). It has a rule of its own, classified as
@@ -647,6 +648,56 @@ One at a time, test-first: `name`, `containerEnv`, `remoteEnv`,
 `forwardPorts`, `appPort`, `portsAttributes` labels, `mounts`, `privileged`,
 the four lifecycle commands, then local Features and their metadata. Exit: goldens for every form and
 warn path; coverage floor met.
+
+Result on 2026-12-10: **closed.** Decisions taken while building it, which
+§3 and §5.3 did not settle:
+
+- **Strings that cannot be carried.** A Kit expands `${{ … }}` anywhere in the
+  descriptor, so any user string containing `${{` would read as an
+  undeclared arg reference and fail the build. One guard skips such strings
+  with a warning wherever they reach the descriptor: names, env values,
+  labels, mount targets and commands. The same guard skips strings that use a
+  dev container variable (`${localEnv:…}`, `${containerWorkspaceFolder}`, …),
+  which §3 required only for env values; in a command, the shell would
+  misread one silently.
+- **Lifecycle hooks.** Install hooks default to root, so every hook states
+  `user: agent`. `lifecycle@1` has no working-directory field, so each command
+  is wrapped as `sh -c 'cd "${WORKSPACE_DIR:-$HOME}" || exit; …'`; an array
+  command is passed as positional parameters to `exec "$@"`, so no shell
+  reparses it. Every hook declares the same env set: `WORKSPACE_DIR` plus
+  every translated variable.
+- **Environment precedence.** Feature `containerEnv`, then `containerEnv`,
+  then `remoteEnv`, the later winning. Only `remoteEnv` overriding
+  `containerEnv` warns, since the rest is ordinary dev container merging.
+  Names the runtime owns (`WORKSPACE_DIR`, `SANDBOX_NAME`, `SANDBOX_ID`,
+  `IS_SANDBOX`) and names outside the Kit arg grammar are skipped.
+- **Ports.** Entries are deduplicated and sorted. `appPort` accepts a number,
+  `"port"` or `"host:container"` (the host half dropped with a warning, as
+  upstream's wordpress example does); anything else, including an IP or a
+  protocol suffix, warns.
+- **Mounts.** The docker `--mount` string is read without quoting support.
+  Paths are cleaned and deduplicated; a volume/tmpfs conflict at one path
+  keeps the higher-precedence mount with a warning. `/` and relative targets
+  warn.
+- **Feature `containerEnv`.** A dev container writes it as a Dockerfile `ENV`,
+  where `${PATH}` expands (Features spec, "containerEnv is added before the
+  Feature is executed as ENV commands"). A Kit arg would keep it literal, so a
+  Feature value containing `$` is skipped with a warning. Top-level
+  `containerEnv` stays literal, as §3 says.
+- **Local Features.** A Feature's value may be an options object or a string
+  standing for `version`. Its id must be one path segment and unique. The
+  Feature directory plus two generated files, `devcontainer-features.env`
+  (options single-quoted, so the sourcing shell reads them verbatim) and
+  `sbx-devcontainer-install.sh` (the wrapper), are returned as a staging
+  manifest that Phase 4 turns into the named context. The descriptor's
+  `build:` block, present only when a Feature is staged, is `FROM scratch`
+  plus one `COPY --from=sbx-devcontainer-features`. Missing or malformed
+  metadata, a missing `install.sh`, or a path outside the directory warns.
+- **Tests beyond goldens.** Exec tests run the generated hooks and the
+  Feature wrapper under `sh` and check the working directory, argv and
+  option values byte for byte; deliberately breaking the quoting or the
+  working directory turns them red. `FuzzTranslate` checks that upstream
+  decodes arg defaults and hook argv to exactly what was translated.
 
 ### Phase 4 — frontend and e2e
 

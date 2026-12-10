@@ -1,0 +1,6 @@
+devcontainer.json:2:38: forwardPorts entry "db:5432" forwards a port of another host, which a Kit cannot do; it was ignored
+devcontainer.json:2:49: forwardPorts entry 0 is not a port number from 1 to 65535; it was ignored
+devcontainer.json:2:52: forwardPorts entry 65536 is not a port number from 1 to 65535; it was ignored
+devcontainer.json:2:59: forwardPorts entry 8080.0 is not a port number from 1 to 65535; it was ignored
+devcontainer.json:2:67: forwardPorts entry 1e3 is not a port number from 1 to 65535; it was ignored
+devcontainer.json:2:72: forwardPorts entry must be a number or a string, not a boolean; it was ignored

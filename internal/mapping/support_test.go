@@ -14,9 +14,11 @@ func TestWriteSupportMatrix(t *testing.T) {
 	got := b.String()
 	for _, want := range []string{
 		"# Support matrix\n",
-		"| Property | Status | Notes |\n|---|---|---|\n",
-		"| `$schema` | ignored silently | ",
-		"| `image` | not supported yet | ",
+		"| Property | Status | Kit output | Notes |\n|---|---|---|---|\n",
+		"| `$schema` | ignored silently |  | ",
+		"| `image` | not supported yet |  | ",
+		"| `mounts` | partly supported | `com.docker.sandbox/volume@1` | ",
+		"| `features` | partly supported | `com.docker.sandbox/lifecycle@1`, `build` | ",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("support matrix lacks %q:\n%s", want, got)
@@ -35,6 +37,8 @@ func TestStatusString(t *testing.T) {
 	}{
 		{Unimplemented, "not supported yet"},
 		{Inert, "ignored silently"},
+		{Implemented, "supported"},
+		{Partial, "partly supported"},
 		{Status(99), "Status(99)"},
 	}
 	for _, tt := range tests {

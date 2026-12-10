@@ -1,0 +1,65 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+capabilities:
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              npm ci && npm run build
+          user: agent
+          env:
+            - WORKSPACE_DIR
+          description: devcontainer.json onCreateCommand
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              exec "$@"
+            - sh
+            - make
+            - deps
+            - VAR=it's $HOME
+          user: agent
+          env:
+            - WORKSPACE_DIR
+          description: devcontainer.json updateContentCommand
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              npm start &
+          user: agent
+          env:
+            - WORKSPACE_DIR
+          description: devcontainer.json postCreateCommand "server"
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              exec "$@"
+            - sh
+            - ./scripts/seed.sh
+            - --fresh
+          user: agent
+          env:
+            - WORKSPACE_DIR
+          description: devcontainer.json postCreateCommand "db"
+      startup:
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              git fetch --all
+          user: agent
+          env:
+            - WORKSPACE_DIR
+          description: devcontainer.json postStartCommand

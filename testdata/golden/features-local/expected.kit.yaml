@@ -1,0 +1,93 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+args:
+  GOPATH:
+    default: /home/agent/go
+    env: GOPATH
+  GOTOOLS:
+    default: /opt/go-tools
+    env: GOTOOLS
+capabilities:
+  - type: com.docker.sandbox/privileged@1
+    description: 'Feature "linters" sets "privileged": true'
+  - type: com.docker.sandbox/volume@1
+    config:
+      path: /home/agent/.cache/go-build
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command:
+            - sh
+            - /usr/share/sbx-devcontainer/features/go-tools/sbx-devcontainer-install.sh
+          user: "0"
+          env:
+            - GOPATH
+            - GOTOOLS
+            - WORKSPACE_DIR
+          description: Install Feature "go-tools"
+        - command:
+            - sh
+            - /usr/share/sbx-devcontainer/features/linters/sbx-devcontainer-install.sh
+          user: "0"
+          env:
+            - GOPATH
+            - GOTOOLS
+            - WORKSPACE_DIR
+          description: Install Feature "linters"
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              go env
+          user: agent
+          env:
+            - GOPATH
+            - GOTOOLS
+            - WORKSPACE_DIR
+          description: Feature "go-tools" onCreateCommand
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              golangci-lint version
+          user: agent
+          env:
+            - GOPATH
+            - GOTOOLS
+            - WORKSPACE_DIR
+          description: Feature "linters" postCreateCommand
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              go version
+          user: agent
+          env:
+            - GOPATH
+            - GOTOOLS
+            - WORKSPACE_DIR
+          description: devcontainer.json postCreateCommand
+      startup:
+        - command:
+            - sh
+            - -c
+            - |-
+              cd "${WORKSPACE_DIR:-$HOME}" || exit
+              exec "$@"
+            - sh
+            - go
+            - telemetry
+            - "off"
+          user: agent
+          env:
+            - GOPATH
+            - GOTOOLS
+            - WORKSPACE_DIR
+          description: Feature "go-tools" postStartCommand
+build: |
+  FROM scratch
+  COPY --from=sbx-devcontainer-features / /usr/share/sbx-devcontainer/features/

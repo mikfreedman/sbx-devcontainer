@@ -1,0 +1,10 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+args:
+  KEEP:
+    default: "yes"
+    env: KEEP
+  LOG_LEVEL:
+    default: debug
+    env: LOG_LEVEL

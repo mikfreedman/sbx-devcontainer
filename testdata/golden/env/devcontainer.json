@@ -1,0 +1,4 @@
+{
+  "containerEnv": { "GOFLAGS": "-mod=mod", "EMPTY": "", "QUOTED": "it's \"quoted\" and $literal" },
+  "remoteEnv": { "EDITOR": "vi" }
+}

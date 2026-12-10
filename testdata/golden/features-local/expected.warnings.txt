@@ -1,0 +1,7 @@
+devcontainer.json:4:102: Feature "./go-tools" declares no option "extra"; it is passed to install.sh anyway
+devcontainer.json:6:5: Feature "ghcr.io/devcontainers/features/node:1" is not a local Feature (./path); only local Features are supported yet, so it was ignored
+go-tools/devcontainer-feature.json:14:15: mount source "gocache" was dropped: a Kit volume belongs to one sandbox and is named by its path
+go-tools/devcontainer-feature.json:17:3: Feature property "capAdd" has no Kit equivalent and was ignored
+go-tools/devcontainer-feature.json:18:3: Feature property "installsAfter" has no Kit equivalent and was ignored
+go-tools/devcontainer-feature.json:19:3: Feature property "x-custom" is not in the Feature schema and was ignored
+linters/devcontainer-feature.json:4:3: privileged: true asks for a privileged sandbox, which removes most of its isolation; whoever creates the sandbox must approve it

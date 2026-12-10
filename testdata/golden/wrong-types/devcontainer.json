@@ -1,0 +1,8 @@
+{
+  "name": null,
+  "forwardPorts": { "web": 8080 },
+  "portsAttributes": [3000],
+  "mounts": "type=volume,target=/cache",
+  "privileged": "yes",
+  "containerEnv": { "NUL": "a\u0000b" }
+}

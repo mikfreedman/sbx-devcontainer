@@ -1,2 +1,2 @@
-2:3: devcontainer property "imgae" is not in the dev container schema and was ignored
-3:3: devcontainer property "x-team" is not in the dev container schema and was ignored
+devcontainer.json:2:3: devcontainer property "imgae" is not in the dev container schema and was ignored
+devcontainer.json:3:3: devcontainer property "x-team" is not in the dev container schema and was ignored

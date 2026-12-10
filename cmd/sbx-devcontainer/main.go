@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/mikfreedman/sbx-devcontainer/internal/mapping"
 	"github.com/mikfreedman/sbx-devcontainer/internal/version"
@@ -50,12 +51,16 @@ func translate(path string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return report(stderr, err)
 	}
-	res, err := mapping.Translate(src)
+	res, err := mapping.Translate(src, os.DirFS(filepath.Dir(path)))
 	if err != nil {
 		return report(stderr, fmt.Errorf("%s: %w", path, err))
 	}
 	for _, w := range res.Warnings {
-		if _, werr := fmt.Fprintf(stderr, "%s:%d:%d: warning: %s\n", path, w.Start.Line, w.Start.Column, w.Message); werr != nil {
+		file := path
+		if w.File != "" {
+			file = filepath.Join(filepath.Dir(path), filepath.FromSlash(w.File))
+		}
+		if _, werr := fmt.Fprintf(stderr, "%s:%d:%d: warning: %s\n", file, w.Start.Line, w.Start.Column, w.Message); werr != nil {
 			return 1
 		}
 	}

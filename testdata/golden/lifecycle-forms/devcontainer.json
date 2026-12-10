@@ -1,0 +1,9 @@
+{
+  "onCreateCommand": "npm ci && npm run build",
+  "updateContentCommand": ["make", "deps", "VAR=it's $HOME"],
+  "postCreateCommand": {
+    "server": "npm start &",
+    "db": ["./scripts/seed.sh", "--fresh"]
+  },
+  "postStartCommand": "git fetch --all"
+}

@@ -1,0 +1,1 @@
+devcontainer.json:1:3: privileged: true asks for a privileged sandbox, which removes most of its isolation; whoever creates the sandbox must approve it

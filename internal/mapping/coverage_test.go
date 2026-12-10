@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/docker/sandbox-kit-spec/v3/spec"
 )
 
 // schemaPath is the vendored dev container schema, pinned in PLAN.md §7.1.
@@ -133,6 +135,26 @@ func TestAllUnimplementedGoldenCoversTheTable(t *testing.T) {
 	for _, r := range Rules() {
 		if _, ok := doc[r.Property]; ok != (r.Status == Unimplemented) {
 			t.Errorf("all-unimplemented sets %q: %v, but the rule's status is %s", r.Property, ok, r.Status)
+		}
+	}
+}
+
+// TestEmitsAreKnown checks every rule's Emits against the pinned spec
+// module: capability types it knows, or descriptor fields this project
+// writes. A rule translates exactly when it emits something.
+func TestEmitsAreKnown(t *testing.T) {
+	t.Parallel()
+	known := spec.KnownCapabilities()
+	fields := []string{fieldArgs, fieldBuild, fieldDisplayName}
+	for _, r := range Rules() {
+		translates := r.Status == Implemented || r.Status == Partial
+		if translates != (r.Apply != nil) || translates != (len(r.Emits) > 0) {
+			t.Errorf("rule %q: status %s, Apply set %v, Emits %v disagree", r.Property, r.Status, r.Apply != nil, r.Emits)
+		}
+		for _, e := range r.Emits {
+			if !slices.Contains(known, e) && !slices.Contains(fields, e) {
+				t.Errorf("rule %q emits %q, which the spec module does not know", r.Property, e)
+			}
 		}
 	}
 }

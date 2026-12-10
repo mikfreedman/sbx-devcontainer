@@ -1,0 +1,6 @@
+devcontainer.json:2:11: name must be a string, not null; it was ignored
+devcontainer.json:3:19: forwardPorts must be an array, not an object; it was ignored
+devcontainer.json:4:22: portsAttributes must be an object, not an array; it was ignored
+devcontainer.json:5:13: mounts must be an array, not a string; it was ignored
+devcontainer.json:6:17: privileged must be a boolean, not a string; it was ignored
+devcontainer.json:7:28: containerEnv "NUL" contains a NUL character; it was ignored

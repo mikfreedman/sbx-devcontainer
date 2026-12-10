@@ -10,8 +10,8 @@ BuildKit frontend that builds a Docker Sandboxes Kit from an existing
 descriptor and hands the build to the stock `docker/sandbox-kit:3` frontend.
 It is not itself a Kit; its output is one.
 
-The translation runs without BuildKit, but no property is translated yet:
-every property is classified, and each one either warns or is ignored.
+The translation runs without BuildKit: `sbx-devcontainer translate` prints the
+descriptor a build would produce. The BuildKit frontend does not exist yet.
 `PLAN.md` holds the design, the scope and the phases, and records which parts
 exist. Read it before starting a phase, and update it when a decision changes.
 
@@ -108,6 +108,20 @@ Keep the layout in `PLAN.md` §5.1.
   `depguard` enforces this.
 - Supporting a new devcontainer field means one rule in the mapping table and
   one transform file, not a new package.
+- Transforms in `internal/transform` record into `State`; only
+  `State.Assemble` builds the descriptor. Never make a transform depend on
+  which property came first.
+- Every user string that reaches the descriptor goes through
+  `Context.usable`, which skips `${{`, NUL and dev container variables.
+
+## Adding support for a field
+
+1. Add golden cases for every input form and every warning path, and watch
+   them fail.
+2. Write the transform, then set the rule's `Status`, `Emits` and `Apply`.
+3. Run the goldens with `-update` and read every changed line.
+4. `mise run generate`, and update README.md's "Differences" section if the
+   behaviour differs from a dev container.
 
 ## Development workflow: red, green, refactor
 

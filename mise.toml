@@ -96,10 +96,12 @@ run = "typos"
 description = "Run every linter"
 depends = ["lint:*"]
 
+# -coverpkg counts coverage across packages: the golden cases in
+# internal/mapping are, by design, the tests of internal/transform.
 [tasks.test]
 description = "Run unit tests with the race detector and enforce the coverage floor"
 run = [
-  "go test -race -coverprofile=coverage.out -covermode=atomic ./...",
+  "go test -race -coverpkg=./internal/... -coverprofile=coverage.out -covermode=atomic ./...",
   "scripts/coverage.sh coverage.out 85",
 ]
 
@@ -108,6 +110,7 @@ description = "Run each fuzz target briefly"
 run = [
   "go test -run='^$' -fuzz=FuzzParse -fuzztime=10s ./internal/jsonc",
   "go test -run='^$' -fuzz=FuzzTranslate -fuzztime=10s ./internal/mapping",
+  "go test -run='^$' -fuzz=FuzzParseMount -fuzztime=10s ./internal/transform",
 ]
 
 [tasks."check:fast"]

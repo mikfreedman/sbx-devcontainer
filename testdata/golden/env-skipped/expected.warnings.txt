@@ -1,0 +1,9 @@
+devcontainer.json:3:5: containerEnv "my-var" is not a variable name a Kit accepts (letters, digits and underscores, not starting with a digit); it was ignored
+devcontainer.json:4:5: containerEnv "1ST" is not a variable name a Kit accepts (letters, digits and underscores, not starting with a digit); it was ignored
+devcontainer.json:5:5: containerEnv "WORKSPACE_DIR" is set by the sandbox runtime and cannot be overridden; it was ignored
+devcontainer.json:6:18: containerEnv "HOST_HOME" uses the devcontainer variable ${localEnv:HOME}, which has no Kit equivalent; it was ignored
+devcontainer.json:7:17: containerEnv "ARG_LIKE" contains "${{", which a Kit would read as an arg reference; it was ignored
+devcontainer.json:8:15: containerEnv "NUMBER" must be a string, not a number; it was ignored
+devcontainer.json:9:5: containerEnv variable "DUP" is set more than once; only the last value is used
+devcontainer.json:13:13: remoteEnv "PATH" uses the devcontainer variable ${containerEnv:PATH}, which has no Kit equivalent; it was ignored
+devcontainer.json:14:5: remoteEnv "UNSET_ME" is null, which would unset the variable; a Kit cannot unset one, so it was ignored

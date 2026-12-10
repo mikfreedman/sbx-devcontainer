@@ -1,0 +1,7 @@
+{
+  "postStartCommand": "echo start",
+  "postCreateCommand": "echo post-create",
+  "containerEnv": { "B_VAR": "b", "A_VAR": "a" },
+  "updateContentCommand": "echo update",
+  "onCreateCommand": "echo on-create"
+}

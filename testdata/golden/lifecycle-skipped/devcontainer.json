@@ -1,0 +1,11 @@
+{
+  "onCreateCommand": "   ",
+  "updateContentCommand": [],
+  "postCreateCommand": {
+    "host": "echo ${localWorkspaceFolder}",
+    "arg": "echo ${{ kit.args.x }}",
+    "number": 3,
+    "mixed": ["echo", 3]
+  },
+  "postStartCommand": 42
+}

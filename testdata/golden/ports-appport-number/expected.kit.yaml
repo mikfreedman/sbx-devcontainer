@@ -1,0 +1,7 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+capabilities:
+  - type: com.docker.sandbox/port@1
+    config:
+      container: 3000

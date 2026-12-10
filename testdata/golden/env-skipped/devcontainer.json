@@ -1,0 +1,16 @@
+{
+  "containerEnv": {
+    "my-var": "invalid name",
+    "1ST": "starts with a digit",
+    "WORKSPACE_DIR": "/elsewhere",
+    "HOST_HOME": "${localEnv:HOME}",
+    "ARG_LIKE": "${{ kit.args.x }}",
+    "NUMBER": 3,
+    "DUP": "first",
+    "DUP": "second"
+  },
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/extra",
+    "UNSET_ME": null
+  }
+}

@@ -1,0 +1,8 @@
+devcontainer.json:2:22: onCreateCommand is empty; it was ignored
+devcontainer.json:3:27: updateContentCommand is empty; it was ignored
+devcontainer.json:4:3: postCreateCommand runs its 4 commands one after another, not in parallel
+devcontainer.json:5:13: postCreateCommand "host" uses the devcontainer variable ${localWorkspaceFolder}, which has no Kit equivalent; it was ignored
+devcontainer.json:6:12: postCreateCommand "arg" contains "${{", which a Kit would read as an arg reference; it was ignored
+devcontainer.json:7:15: postCreateCommand "number" must be a string or an array, not a number; it was ignored
+devcontainer.json:8:23: postCreateCommand "mixed" argument must be a string, not a number; it was ignored
+devcontainer.json:10:23: postStartCommand must be a string, an array or an object, not a number; it was ignored

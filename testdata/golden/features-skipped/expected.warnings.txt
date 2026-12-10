@@ -1,0 +1,13 @@
+devcontainer.json:3:5: Feature "ghcr.io/devcontainers/features/go:1" is not a local Feature (./path); only local Features are supported yet, so it was ignored
+devcontainer.json:4:5: Feature "https://example.com/feature.tgz" is not a local Feature (./path); only local Features are supported yet, so it was ignored
+devcontainer.json:5:5: Feature "./missing" has no readable devcontainer-feature.json; it was ignored
+devcontainer.json:6:5: Feature "./no-metadata" has no readable devcontainer-feature.json; it was ignored
+devcontainer.json:7:5: Feature "./no-install" has no install.sh; it was ignored
+devcontainer.json:8:5: Feature "./bad-id" needs an id of letters, digits, '_', '-' and '.' in devcontainer-feature.json; it was ignored
+devcontainer.json:10:5: Feature "./dup-b" has the id "same" of an earlier Feature; it was ignored
+devcontainer.json:11:5: Feature "./../outside" must be a directory inside the one holding devcontainer.json; it was ignored
+devcontainer.json:12:5: Feature "./" must be a directory inside the one holding devcontainer.json; it was ignored
+devcontainer.json:14:5: Feature "./not-object": devcontainer-feature.json must hold an object; it was ignored
+devcontainer.json:15:25: Feature "./dup-a/../dup-a" options must be an object or a string, not an array; it was ignored
+devcontainer.json:16:5: Feature "./dup-b/" has the id "same" of an earlier Feature; it was ignored
+broken/devcontainer-feature.json:5:1: unexpected end of input; Feature "./broken" was ignored

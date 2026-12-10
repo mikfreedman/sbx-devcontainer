@@ -1,0 +1,4 @@
+{
+  "imgae": "mcr.microsoft.com/devcontainers/base:debian",
+  "x-team": { "owner": "platform" }
+}

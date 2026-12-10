@@ -1,0 +1,8 @@
+{
+  // Spike: what sbx-devcontainer translates today. The workflow layers it
+  // onto the image workload as a mixin, and also folds the same args and
+  // hooks into one workload descriptor, to compare the two shapes.
+  "name": "image workload spike",
+  "containerEnv": { "SPIKE_ENV": "from-containerEnv" },
+  "postCreateCommand": "{ echo \"user=$(id -un) pwd=$(pwd) SPIKE_ENV=$SPIKE_ENV\"; echo \"PATH=$PATH\"; go version; } > /tmp/post-create.txt 2>&1"
+}

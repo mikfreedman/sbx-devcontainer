@@ -1,0 +1,62 @@
+# syntax=docker/sandbox-kit:3
+# Spike: what sbx-devcontainer would emit for {"image": "<devcontainer image>"}.
+# The image is the root filesystem; one layer adapts it to the platform floor
+# (SPEC-v3 §12): user agent, uid 1000, home /home/agent, passwordless sudo,
+# /etc/sandbox-persistent.sh named by BASH_ENV, and bash as the launch command.
+schemaVersion: "3"
+kind: workload
+displayName: Dev Container (spike)
+version: "0.0.0"
+
+capabilities:
+  - type: com.docker.sandbox/sbx@1
+
+build: |
+  # syntax=docker/dockerfile:1
+  FROM mcr.microsoft.com/devcontainers/go:1
+  USER root
+  # Install what the platform floor needs and the image lacks. Microsoft's
+  # devcontainer images already ship all of it, so this is a no-op there.
+  RUN set -eu; \
+      need=; \
+      for t in bash git curl sudo; do command -v "$t" >/dev/null 2>&1 || need="$need $t"; done; \
+      [ -s /etc/ssl/certs/ca-certificates.crt ] || need="$need ca-certificates"; \
+      command -v useradd >/dev/null 2>&1 || need="$need useradd"; \
+      if [ -n "$need" ]; then \
+        if command -v apt-get >/dev/null 2>&1; then \
+          apt-get update; \
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            $(echo "$need" | sed 's/useradd/passwd/'); \
+          rm -rf /var/lib/apt/lists/*; \
+        elif command -v apk >/dev/null 2>&1; then \
+          apk add --no-cache $(echo "$need" | sed 's/useradd/shadow/'); \
+        else \
+          echo "cannot install$need: no apt-get or apk" >&2; exit 1; \
+        fi; \
+      fi
+  # Devcontainer images reserve uid 1000 for their non-root user (vscode,
+  # node, ...). Rename that account rather than adding a second one, so
+  # files the image gave it stay owned by the agent.
+  RUN set -eu; \
+      old=$(awk -F: '$3 == 1000 { print $1; exit }' /etc/passwd); \
+      if [ -z "$old" ]; then \
+        useradd --uid 1000 --user-group --create-home --home-dir /home/agent --shell /bin/bash agent; \
+      elif [ "$old" != agent ]; then \
+        oldhome=$(awk -F: -v u="$old" '$1 == u { print $6 }' /etc/passwd); \
+        oldgroup=$(id -gn "$old"); \
+        usermod --login agent --home /home/agent --move-home --shell /bin/bash "$old"; \
+        if [ "$oldgroup" = "$old" ]; then groupmod --new-name agent "$old"; fi; \
+        [ -e "$oldhome" ] || ln -s /home/agent "$oldhome"; \
+      fi; \
+      mkdir -p /etc/sudoers.d; \
+      printf 'agent ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/agent; \
+      chmod 0440 /etc/sudoers.d/agent; \
+      install -d -o agent -g agent /home/agent/workspace; \
+      touch /etc/sandbox-persistent.sh; \
+      mkdir -p /etc/profile.d; \
+      printf '. /etc/sandbox-persistent.sh\n' > /etc/profile.d/sandbox-persistent.sh
+  ENV BASH_ENV=/etc/sandbox-persistent.sh
+  USER agent
+  WORKDIR /home/agent/workspace
+  ENTRYPOINT ["bash"]
+  CMD ["-l"]

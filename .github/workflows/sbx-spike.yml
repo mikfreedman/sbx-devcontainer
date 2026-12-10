@@ -1,0 +1,164 @@
+name: sbx spike
+
+# Throwaway spike: can a devcontainer image become a Kit workload? The Kit in
+# testdata/sbx-spike/devcontainer-workload is what sbx-devcontainer would emit
+# for {"image": "mcr.microsoft.com/devcontainers/go:1"}. Each pass condition is
+# its own step, so step conclusions show where it broke. Delete this file and
+# testdata/sbx-spike once the result is recorded in PLAN.md.
+
+on:
+  push:
+    branches: [spike/image-workload]
+
+permissions: {}
+
+concurrency:
+  group: sbx-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spike:
+    name: spike
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      # sbx rejects an --app-name over 20 characters.
+      APP_NAME: sbx-spike
+      WORKLOAD: ./testdata/sbx-spike/devcontainer-workload
+      WORKLOAD_HOOKS: ./testdata/sbx-spike/devcontainer-workload-hooks
+      # Local source builds need a container builder to keep Kit annotations.
+      BUILDX_BUILDER: kit-builder
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+
+      - name: Credentials are present
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "$HUB_USER" || { echo '::error::DOCKERHUB_USERNAME is not set'; exit 1; }
+          test -n "$HUB_TOKEN" || { echo '::error::DOCKERHUB_TOKEN is not set'; exit 1; }
+
+      - name: Install sbx
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          version=$(curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            https://api.github.com/repos/docker/sbx-releases/releases/latest |
+            jq -er .tag_name)
+          echo "::notice::sbx ${version}"
+          pkg="$RUNNER_TEMP/sbx-package"
+          mkdir -p "$pkg"
+          curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://github.com/docker/sbx-releases/releases/download/${version}/DockerSandboxes-linux.tar.gz" \
+            -o "$pkg/sbx.tar.gz"
+          tar xzf "$pkg/sbx.tar.gz" -C "$pkg"
+          sudo PREFIX="$HOME/.docker/sbx" "$pkg/docker-sbx/install.sh"
+          echo "$HOME/.docker/sbx/bin" >>"$GITHUB_PATH"
+
+      - name: Prepare the builder and the mixins
+        run: |
+          set -euo pipefail
+          docker buildx create --name "$BUILDX_BUILDER" --driver docker-container --bootstrap
+          # The upstream claude-mixin example, from the spec module go.mod pins.
+          # Copied out of the read-only module cache.
+          spec=$(go mod download -json github.com/docker/sandbox-kit-spec/v3 | jq -er .Dir)
+          cp -R "$spec/examples/claude-mixin" "$RUNNER_TEMP/claude-mixin"
+          chmod -R u+w "$RUNNER_TEMP/claude-mixin"
+          echo "CLAUDE_MIXIN=$RUNNER_TEMP/claude-mixin" >>"$GITHUB_ENV"
+          # The mixin sbx-devcontainer translates today.
+          mkdir -p "$RUNNER_TEMP/hooks"
+          go run ./cmd/sbx-devcontainer translate testdata/sbx-spike/hooks/devcontainer.json \
+            >"$RUNNER_TEMP/hooks/hooks.yaml"
+          echo "HOOKS_MIXIN=$RUNNER_TEMP/hooks" >>"$GITHUB_ENV"
+          sbx create --help || true
+
+      # No sbx needed: does the floor step make generic images usable?
+      - name: Platform floor on generic images
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          for img in debian:stable-slim node:22-slim alpine:3; do
+            dir="$RUNNER_TEMP/generic-${img//[:\/]/-}"
+            mkdir -p "$dir"
+            sed "s|FROM mcr.microsoft.com/devcontainers/go:1|FROM $img|" \
+              "$WORKLOAD/devcontainer-workload.yaml" >"$dir/devcontainer-workload.yaml"
+            echo "== $img"
+            (cd "$dir" && docker buildx build -q -f devcontainer-workload.yaml --load -t "floor:${img//[:\/]/-}" .) >/dev/null
+            docker run --rm --entrypoint bash "floor:${img//[:\/]/-}" -c '
+              echo "$(id -un) uid=$(id -u) home=$HOME pwd=$(pwd) sudo=$(sudo -n id -un)"
+              git --version
+              curl -fsS -o /dev/null https://github.com && echo "TLS ok"'
+          done
+
+      - name: Sign in
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: printf '%s\n' "$HUB_TOKEN" | sbx --app-name "$APP_NAME" login --username "$HUB_USER" --password-stdin
+
+      - name: Initialise network policy
+        run: sbx --app-name "$APP_NAME" policy init balanced
+
+      - name: Workload alone
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          sbx --app-name "$APP_NAME" --no-input create --name wl --no-progress "$WORKLOAD" .
+          sbx --app-name "$APP_NAME" exec wl bash -c '
+            echo "id: $(id)"
+            echo "pwd: $(pwd)  WORKSPACE_DIR=${WORKSPACE_DIR-unset}  HOME=$HOME"
+            echo "workspace has go.mod: $(test -f "${WORKSPACE_DIR:-.}/go.mod" && echo yes || echo no)"
+            echo "go: $(go version)"
+            echo "sudo: $(sudo -n id -un)"
+            echo "PATH=$PATH"'
+
+      - name: Workload plus the claude mixin
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          sbx --app-name "$APP_NAME" --no-input create --name wl-claude --no-progress \
+            "$WORKLOAD" . --kit "$CLAUDE_MIXIN"
+          sbx --app-name "$APP_NAME" exec wl-claude bash -c '
+            echo "claude: $(claude --version)"
+            echo "go: $(go version)"
+            ls -la ~/.claude.json ~/.claude/settings.json'
+
+      - name: Workload plus a translated devcontainer.json
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          sbx --app-name "$APP_NAME" --no-input create --name wl-hooks --no-progress \
+            "$WORKLOAD" . --kit "$HOOKS_MIXIN"
+          echo "postCreateCommand wrote:"
+          sbx --app-name "$APP_NAME" exec wl-hooks cat /tmp/post-create.txt
+          sbx --app-name "$APP_NAME" exec wl-hooks bash -c 'echo "agent sees SPIKE_ENV=${SPIKE_ENV-unset}"'
+
+      # The shape the design would emit: one workload carrying the hooks.
+      - name: One workload descriptor with the hooks folded in
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          sbx --app-name "$APP_NAME" --no-input create --name wl-one --no-progress "$WORKLOAD_HOOKS" .
+          echo "postCreateCommand wrote:"
+          sbx --app-name "$APP_NAME" exec wl-one cat /tmp/post-create.txt
+          sbx --app-name "$APP_NAME" exec wl-one bash -c 'echo "agent sees SPIKE_ENV=${SPIKE_ENV-unset}"'
+
+      - name: Clean up
+        if: always()
+        run: |
+          if command -v sbx >/dev/null; then
+            for name in wl wl-claude wl-hooks wl-one; do
+              sbx --app-name "$APP_NAME" rm --force "$name" || true
+            done
+            sbx --app-name "$APP_NAME" logout --yes || true
+          fi

@@ -34,6 +34,20 @@ run = [
   "yamlfmt .",
 ]
 
+# The revision stamp makes `sbx-devcontainer version` name the commit.
+[tasks.build]
+description = "Build the CLI into dist/"
+run = 'go build -trimpath -ldflags "-X github.com/mikfreedman/sbx-devcontainer/internal/version.revision=$(git rev-parse --short HEAD)" -o dist/sbx-devcontainer ./cmd/sbx-devcontainer'
+
+# mise points GOBIN into its own Go installation, which a Go upgrade
+# replaces; clearing it installs to $(go env GOPATH)/bin, Go's default.
+[tasks.install]
+description = "Install the CLI into $(go env GOPATH)/bin"
+run = [
+  'GOBIN= go install -trimpath -ldflags "-X github.com/mikfreedman/sbx-devcontainer/internal/version.revision=$(git rev-parse --short HEAD)" ./cmd/sbx-devcontainer',
+  'echo "installed $(go env GOPATH)/bin/sbx-devcontainer"',
+]
+
 [tasks.generate]
 description = "Regenerate docs/SUPPORT.md from the mapping table"
 run = "go run ./cmd/sbx-devcontainer support-matrix > docs/SUPPORT.md"

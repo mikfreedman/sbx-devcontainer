@@ -27,6 +27,8 @@ mise run check       # everything CI runs: all linters, then tests
 mise run check:fast  # Go lint and tests only; what the hooks run
 mise run fmt         # format Go, shell and YAML
 mise run generate    # regenerate docs/SUPPORT.md from the mapping table
+mise run build       # build the CLI into dist/sbx-devcontainer
+mise run install     # install the CLI into $(go env GOPATH)/bin
 ```
 
 Individual steps:

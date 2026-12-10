@@ -31,7 +31,7 @@ Two properties matter as much as the translation itself:
 | Decision | Choice |
 |---|---|
 | Architecture | Delegating BuildKit frontend (generate descriptor, forward to `docker/sandbox-kit:3`) |
-| Output kind | `kind: mixin`, overlaying whatever workload the user runs (`image` is ignored) |
+| Output kind | `kind: workload` built from `image` when the file names one; otherwise `kind: mixin`, overlaying whatever workload the user runs (decided 2026-12-10, see the image spike in §10) |
 | Feature install | At sandbox create time, as a `lifecycle@1` install hook run as root |
 | Bind mounts | Warn and skip (Kits cannot name a host path) |
 | Unimplemented fields | Emit a build warning, never fail |
@@ -92,7 +92,10 @@ Looked at and deliberately left as warnings, because they are not trivial:
 - `remoteUser`, `containerUser`, `workspaceFolder`, `workspaceMount`: owned by
   the workload and runtime, not by a mixin.
 
-Everything else, including `image`, `build`, `remoteUser`, `customizations`,
+`image` is next, as Phase 3b: it is where a dev container's toolchain lives,
+and without it a translated `postCreateCommand` usually has nothing to run.
+
+Everything else, including `build`, `remoteUser`, `customizations`,
 `runArgs` and the compose properties, emits a warning of the form
 `devcontainer property "image" is not supported yet and was ignored`.
 Properties not present in the pinned schema at all get a distinct
@@ -598,6 +601,44 @@ a hosted runner (`sbx` v0.55.0, workload `docker/sbx-kit-claude:2.1.316`):
   check it in Phase 4 once the frontend image exists. Until then the
   documented flow is build, then reference the image.
 
+The image spike was run on 2026-12-10 (`sbx` v0.56.0, hosted runner): can a
+devcontainer `image` become the workload? **Passed.** A hand-written
+`kind: workload` Kit whose inline `build:` is `FROM
+mcr.microsoft.com/devcontainers/go:1` plus one adaptation layer:
+
+- built with the stock frontend and passed `kit-tck validate` (19 of 19);
+- ran under `sbx create <dir> .` as `agent` (uid 1000) with the workspace
+  mounted, passwordless `sudo`, and the image's Go on `PATH`;
+- composed with the upstream `claude-mixin` example (`claude --version` ran
+  and its settings were seeded);
+- ran a translated `postCreateCommand` as `agent`, both as a separate mixin
+  and folded into the same workload descriptor. Hooks see the image's
+  `PATH`, so image tools work in lifecycle commands.
+
+What the adaptation layer has to do, and what was learned:
+
+- Rename the image's uid-1000 account (`vscode`, `node`) to `agent` with home
+  `/home/agent`, keeping its groups, and leave a symlink at the old home;
+  create the account when there is none. `sbx@1` honours whatever user the
+  image declares, but SPEC-v3 §12 lets every Kit assume `agent`, and
+  `claude-mixin` and our own hooks do.
+- Add passwordless `sudo`, `/home/agent/workspace`, and
+  `/etc/sandbox-persistent.sh` named by `BASH_ENV`; set `USER agent` and
+  `bash -l` as the launch command, replacing the image's entrypoint.
+- Install the platform floor when it is missing (`bash`, `git`, `curl`,
+  `sudo`, a CA store, `useradd`) with `apt-get` or `apk`. Microsoft's images
+  need nothing; `debian:stable-slim`, `node:22-slim` and `alpine:3` do.
+  **`kit-tck` does not catch a missing floor**: it checks only what `sbx@1`
+  can see statically, so the floor needs its own test.
+- Write the image as a literal `FROM`. A Kit arg with `buildArg` cannot be
+  overridden by `--build-arg`.
+- The workspace is mounted at its host path, not at the image's `WORKDIR`.
+
+Limits to document: an image with no shell or no `apt-get`/`apk` cannot be
+adapted (warn, and emit the mixin); RPM-based images are untested; agent
+mixins ship glibc binaries, so an Alpine workload may not run them; the
+workload carries no Docker engine (`dockerd@1` is a separate decision).
+
 | Spike | Pass condition | If it fails |
 |---|---|---|
 | Delegation | A hand-written descriptor passed as the `dockerfile` frontend input to `docker/sandbox-kit:3` via `gateway.v0` yields an annotated Kit image. | Vendor the stock frontend's `Build` as a library, or fall back to a generator CLI. |
@@ -698,6 +739,17 @@ Result on 2026-12-10: **closed.** Decisions taken while building it, which
   option values byte for byte; deliberately breaking the quoting or the
   working directory turns them red. `FuzzTranslate` checks that upstream
   decodes arg defaults and hook argv to exactly what was translated.
+
+### Phase 3b — image as the workload
+
+`image` gets a transform: the descriptor becomes `kind: workload` with
+`sbx@1` and an inline `build:` of `FROM <image>` plus the adaptation layer
+recorded under Phase 0. Local Features are copied in the same recipe. With no
+`image` the output stays a mixin. Skip the image with a warning when it
+contains `${{` or a devcontainer variable. Exit: goldens for both kinds, a
+test that builds the layer on a Microsoft image and on plain Debian and
+Alpine and checks the floor, and README "Differences" updated (user renamed
+to `agent`, entrypoint replaced, no Docker engine).
 
 ### Phase 4 — frontend and e2e
 

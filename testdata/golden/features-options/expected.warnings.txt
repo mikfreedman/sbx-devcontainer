@@ -1,0 +1,5 @@
+devcontainer.json:3:27: Feature "./opts" option "number" must be a string or a boolean, not a number; it was ignored
+devcontainer.json:3:38: Feature "./opts" option "list" must be a string or a boolean, not an array; it was ignored
+devcontainer.json:3:56: Feature "./opts" option "nothing" must be a string or a boolean, not null; it was ignored
+opts/devcontainer-feature.json:11:5: containerEnv "PATH" refers to another variable, which a dev container expands at build and a Kit cannot; it was ignored
+opts/devcontainer-feature.json:12:5: containerEnv "HOME_BIN" refers to another variable, which a dev container expands at build and a Kit cannot; it was ignored

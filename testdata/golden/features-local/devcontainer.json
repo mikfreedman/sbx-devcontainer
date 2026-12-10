@@ -1,0 +1,10 @@
+// syntax=ghcr.io/mikfreedman/sbx-devcontainer:0
+{
+  "features": {
+    "./go-tools": { "version": "1.27", "installLint": false, "proxy": "it's \"$GOPROXY\"\nline two", "extra": "x" },
+    "./linters": "v2",
+    "ghcr.io/devcontainers/features/node:1": {}
+  },
+  "containerEnv": { "GOPATH": "/home/agent/go" },
+  "postCreateCommand": "go version"
+}

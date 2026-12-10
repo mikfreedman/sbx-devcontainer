@@ -1,0 +1,2 @@
+devcontainer.json:1:19: containerEnv must be an object, not an array; it was ignored
+devcontainer.json:1:41: remoteEnv must be an object, not a string; it was ignored

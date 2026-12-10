@@ -1,1 +1,1 @@
-8:3: devcontainer property "image" is not supported yet and was ignored
+devcontainer.json:8:3: devcontainer property "image" is not supported yet and was ignored

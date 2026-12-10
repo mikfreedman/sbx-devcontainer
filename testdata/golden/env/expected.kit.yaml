@@ -1,0 +1,16 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+args:
+  EDITOR:
+    default: vi
+    env: EDITOR
+  EMPTY:
+    default: ""
+    env: EMPTY
+  GOFLAGS:
+    default: -mod=mod
+    env: GOFLAGS
+  QUOTED:
+    default: it's "quoted" and $literal
+    env: QUOTED

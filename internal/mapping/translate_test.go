@@ -1,11 +1,16 @@
 package mapping
 
 import (
+	"io/fs"
+	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/mikfreedman/sbx-devcontainer/internal/jsonc"
+	"github.com/mikfreedman/sbx-devcontainer/internal/transform"
 )
 
 func TestTranslateWarnings(t *testing.T) {
@@ -48,7 +53,7 @@ func TestTranslateWarnings(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			res, err := Translate([]byte(tt.src))
+			res, err := Translate([]byte(tt.src), fstest.MapFS{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -75,10 +80,51 @@ func TestTranslateErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := Translate([]byte(tt.src))
+			_, err := Translate([]byte(tt.src), fstest.MapFS{})
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("Translate(%q) error = %v, want one containing %q", tt.src, err, tt.want)
 			}
 		})
+	}
+}
+
+// TestTranslateIgnoresPropertyOrder reverses the kitchen-sink case's
+// properties: the descriptor and the staged Features must not change.
+func TestTranslateIgnoresPropertyOrder(t *testing.T) {
+	t.Parallel()
+	dir := os.DirFS(goldenDir + "/kitchen-sink")
+	src, err := fs.ReadFile(dir, "devcontainer.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := jsonc.Parse(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	members := make([]string, 0, len(doc.Root.Members))
+	for _, m := range slices.Backward(doc.Root.Members) {
+		members = append(members, string(src[m.KeyStart:m.Value.End]))
+	}
+	reversed := "{\n" + strings.Join(members, ",\n") + "\n}\n"
+
+	render := func(src []byte) (string, []transform.Feature) {
+		t.Helper()
+		res, err := Translate(src, dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := res.Descriptor.Render()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(out), res.Features
+	}
+	want, wantFeatures := render(src)
+	got, gotFeatures := render([]byte(reversed))
+	if got != want {
+		t.Errorf("reversing the properties changed the descriptor:\n%s\nwant\n%s", got, want)
+	}
+	if !reflect.DeepEqual(gotFeatures, wantFeatures) {
+		t.Errorf("reversing the properties changed the staged Features")
 	}
 }

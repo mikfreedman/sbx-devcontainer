@@ -1,0 +1,10 @@
+{
+  "mounts": [
+    "source=go-cache,target=/home/agent/go/pkg,type=volume",
+    "type=volume,target=/var/cache/apt",
+    "target=/scratch,type=tmpfs",
+    { "type": "volume", "source": "node-modules", "target": "/workspace/node_modules/" },
+    "type=volume,target=/var/cache/apt/",
+    "type=tmpfs,target=/var/cache/apt"
+  ]
+}

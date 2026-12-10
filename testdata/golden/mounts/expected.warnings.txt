@@ -1,0 +1,3 @@
+devcontainer.json:3:5: mount source "go-cache" was dropped: a Kit volume belongs to one sandbox and is named by its path
+devcontainer.json:6:5: mount source "node-modules" was dropped: a Kit volume belongs to one sandbox and is named by its path
+devcontainer.json:8:5: mount at "/var/cache/apt" conflicts with an earlier mount at the same path; this one is used

@@ -1,0 +1,16 @@
+devcontainer.json:3:5: bind mount of "/workspace" needs a host path, which a Kit cannot name; it was ignored
+devcontainer.json:4:5: bind mount of "/var/run/docker.sock" needs a host path, which a Kit cannot name; it was ignored
+devcontainer.json:5:5: mount type "npipe" is not supported; it was ignored
+devcontainer.json:6:5: mount target "relative/path" must be an absolute path below /; it was ignored
+devcontainer.json:7:5: mount target "/" must be an absolute path below /; it was ignored
+devcontainer.json:8:5: mount target uses the devcontainer variable ${containerWorkspaceFolder}, which has no Kit equivalent; it was ignored
+devcontainer.json:9:5: mount "type=volume,\"target=/quoted\"" cannot be read: quoted values are not supported; it was ignored
+devcontainer.json:10:5: mount "type=volume,source=nameonly" cannot be read: no target; it was ignored
+devcontainer.json:11:5: mount "type=volume,,target=/double-comma" cannot be read: empty option; it was ignored
+devcontainer.json:12:5: mount option "readonly" has no Kit equivalent and was ignored
+devcontainer.json:12:5: mount option "volume-opt" has no Kit equivalent and was ignored
+devcontainer.json:13:5: mount needs a type and a target; it was ignored
+devcontainer.json:14:5: mount option "consistency" has no Kit equivalent and was ignored
+devcontainer.json:15:5: mount "type=volume,target=" cannot be read: option "target" has no value; it was ignored
+devcontainer.json:16:35: mount target must be a string, not a number; it was ignored
+devcontainer.json:17:5: mount must be a string or an object, not a number; it was ignored

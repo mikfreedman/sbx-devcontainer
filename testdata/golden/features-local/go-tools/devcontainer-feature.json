@@ -1,0 +1,20 @@
+{
+  // Comments are allowed here too.
+  "id": "go-tools",
+  "version": "1.0.0",
+  "name": "Go tools",
+  "description": "Installs Go tooling",
+  "options": {
+    "version": { "type": "string", "default": "latest" },
+    "installLint": { "type": "boolean", "default": true },
+    "proxy": { "type": "string", "default": "direct" },
+    "go-cache.dir": { "type": "string", "default": "/tmp/go cache" }
+  },
+  "containerEnv": { "GOPATH": "/go", "GOTOOLS": "/opt/go-tools" },
+  "mounts": [ { "type": "volume", "source": "gocache", "target": "/home/agent/.cache/go-build" } ],
+  "onCreateCommand": "go env",
+  "postStartCommand": ["go", "telemetry", "off"],
+  "capAdd": ["SYS_PTRACE"],
+  "installsAfter": ["ghcr.io/devcontainers/features/common-utils"],
+  "x-custom": true,
+}

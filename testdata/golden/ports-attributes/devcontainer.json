@@ -1,0 +1,11 @@
+{
+  "forwardPorts": [3000, 9229],
+  "portsAttributes": {
+    "3000": { "label": "Web app", "onAutoForward": "notify" },
+    "9229": { "protocol": "http" },
+    "5432": { "label": "Not forwarded" },
+    "40000-55000": { "onAutoForward": "ignore" },
+    ".+\\/server.js": { "label": "pattern" },
+    "8080": "web"
+  }
+}

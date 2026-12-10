@@ -1,0 +1,15 @@
+{
+  "id": "opts",
+  "options": {
+    "number": { "type": "string" },
+    "list": { "type": "string" },
+    "nothing": { "type": "string" },
+    "flag": { "type": "boolean", "default": false },
+    "broken": "not an object"
+  },
+  "containerEnv": {
+    "PATH": "/opt/opts/bin:${PATH}",
+    "HOME_BIN": "$HOME/bin",
+    "PLAIN": "value"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "postCreateCommand": {
+    "${{ kit.args.x }}": "true",
+    "ok": "true"
+  }
+}

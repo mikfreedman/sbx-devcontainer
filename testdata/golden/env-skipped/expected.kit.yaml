@@ -1,0 +1,7 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+args:
+  DUP:
+    default: second
+    env: DUP

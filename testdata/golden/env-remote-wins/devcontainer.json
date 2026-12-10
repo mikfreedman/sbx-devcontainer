@@ -1,0 +1,4 @@
+{
+  "remoteEnv": { "LOG_LEVEL": "debug" },
+  "containerEnv": { "LOG_LEVEL": "info", "KEEP": "yes" }
+}

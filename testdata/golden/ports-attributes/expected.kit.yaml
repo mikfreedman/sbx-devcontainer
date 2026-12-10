@@ -1,0 +1,11 @@
+schemaVersion: "3"
+displayName: Dev Container
+kind: mixin
+capabilities:
+  - type: com.docker.sandbox/port@1
+    config:
+      name: Web app
+      container: 3000
+  - type: com.docker.sandbox/port@1
+    config:
+      container: 9229

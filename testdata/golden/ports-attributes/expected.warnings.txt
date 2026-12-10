@@ -1,0 +1,6 @@
+devcontainer.json:4:35: portsAttributes "3000" attribute "onAutoForward" has no Kit equivalent and was ignored
+devcontainer.json:5:15: portsAttributes "9229" attribute "protocol" has no Kit equivalent and was ignored
+devcontainer.json:6:15: the label "Not forwarded" is for port 5432, which is not forwarded; it was ignored
+devcontainer.json:7:5: portsAttributes "40000-55000" is not a single port number from 1 to 65535; it was ignored
+devcontainer.json:8:5: portsAttributes ".+\\/server.js" is not a single port number from 1 to 65535; it was ignored
+devcontainer.json:9:13: portsAttributes "8080" must be an object, not a string; it was ignored

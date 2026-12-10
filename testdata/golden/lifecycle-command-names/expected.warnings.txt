@@ -1,0 +1,2 @@
+devcontainer.json:2:3: postCreateCommand runs its 2 commands one after another, not in parallel
+devcontainer.json:3:5: postCreateCommand command name "${{ kit.args.x }}" contains "${{", which a Kit would read as an arg reference; it was ignored

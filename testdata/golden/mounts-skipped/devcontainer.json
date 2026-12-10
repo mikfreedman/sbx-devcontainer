@@ -1,0 +1,19 @@
+{
+  "mounts": [
+    "source=${localWorkspaceFolder},target=/workspace,type=bind",
+    { "type": "bind", "source": "/var/run/docker.sock", "target": "/var/run/docker.sock" },
+    "type=npipe,target=/pipe",
+    "type=volume,target=relative/path",
+    "type=volume,target=/",
+    "type=volume,target=${containerWorkspaceFolder}/.cache",
+    "type=volume,\"target=/quoted\"",
+    "type=volume,source=nameonly",
+    "type=volume,,target=/double-comma",
+    "type=volume,target=/readonly,readonly,volume-opt=x=y",
+    { "type": "volume" },
+    { "type": "volume", "target": "/consistent", "consistency": "cached" },
+    "type=volume,target=",
+    { "type": "volume", "target": 7 },
+    42
+  ]
+}

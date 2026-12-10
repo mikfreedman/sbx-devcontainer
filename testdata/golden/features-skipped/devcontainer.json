@@ -1,0 +1,18 @@
+{
+  "features": {
+    "ghcr.io/devcontainers/features/go:1": {},
+    "https://example.com/feature.tgz": {},
+    "./missing": {},
+    "./no-metadata": {},
+    "./no-install": {},
+    "./bad-id": {},
+    "./dup-a": {},
+    "./dup-b": {},
+    "./../outside": {},
+    "./": {},
+    "./broken": {},
+    "./not-object": {},
+    "./dup-a/../dup-a": [],
+    "./dup-b/": { "opt": 3 }
+  }
+}

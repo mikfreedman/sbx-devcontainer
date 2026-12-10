@@ -1,0 +1,6 @@
+{
+  "id": "linters",
+  "options": { "version": { "type": "string", "default": "latest" } },
+  "privileged": true,
+  "postCreateCommand": "golangci-lint version"
+}

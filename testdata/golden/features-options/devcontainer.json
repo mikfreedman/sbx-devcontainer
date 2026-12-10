@@ -1,0 +1,5 @@
+{
+  "features": {
+    "./opts": { "number": 3, "list": ["a"], "nothing": null, "flag": true }
+  }
+}
